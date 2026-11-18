@@ -1,0 +1,12 @@
+# Made on the server or by a rebuild — never commit them (passwords, customer data)
+.env
+scheti.env
+*.dump
+
+# Build output (README §9 builds into app-new/, which then replaces app/)
+app-new/
+source/client/node_modules/
+source/client/dist/
+source/server/bin/
+source/server/obj/
+source/server/wwwroot/

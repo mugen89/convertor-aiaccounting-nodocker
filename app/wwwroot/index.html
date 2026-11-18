@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Scheti — конвертори за Счетоводство Плюс и Microinvest</title>
+    <meta
+      name="description"
+      content="Онлайн конвертори: файлове от AI Accounting, Excel и TXT → файлове за импорт в Счетоводство Плюс (BMScety V3.0) и Microinvest Делта Pro. Разделът „Обработка на файлове от AI Accounting“ работи без регистрация."
+    />
+    <meta name="theme-color" content="#1c2a32" />
+    <script>
+      // the last theme, before the first paint (the account's own one follows /api/auth/me)
+      try {
+        var t = localStorage.getItem('scheti.theme');
+        document.documentElement.dataset.theme = /^(light|dark|contrast-light|contrast-dark)$/.test(t) ? t : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+    <script type="module" crossorigin src="/assets/index-CvBa1Pmx.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CdI7I26K.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

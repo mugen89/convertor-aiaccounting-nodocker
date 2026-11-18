@@ -1,0 +1,126 @@
+/* ===== the service side (2026-11-18): news, the expiry reminder, profile,
+   password pages, the admin's users / news / „Разни". Theme tokens only, so
+   all four themes follow. ===== */
+
+/* ----- the bell in the top bar ----- */
+.news-bell-wrap { position: relative; }
+.news-bell { position: relative; }
+.news-badge {
+  position: absolute; top: 1px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+  background: var(--warn-strong); color: #fff; font-size: 10px; font-weight: 750; line-height: 16px; text-align: center;
+  box-shadow: 0 0 0 2px var(--topbar-bg);
+}
+.usermenu.news-panel { width: 380px; top: 40px; padding-bottom: 4px; }
+.news-panel-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 10px; border-bottom: 1px solid var(--border-soft); }
+.news-panel-head b { flex: 1; font-size: 14px; }
+.news-panel-head a { padding: 0 !important; width: auto !important; font-size: 12.5px !important; color: var(--info) !important; font-weight: 600; }
+.news-panel-head a:hover { background: none !important; text-decoration: underline; }
+.news-panel-empty { padding: 16px; font-size: 13px; color: var(--text-3); }
+.news-panel-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 10px 16px; border: 0;
+  border-bottom: 1px solid var(--border-soft); background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer;
+}
+.news-panel-item:hover { background: var(--surface-2); }
+.news-panel-title { font-size: 13.5px; font-weight: 650; line-height: 1.35; }
+.news-panel-snippet { font-size: 12.5px; color: var(--text-2); line-height: 1.4; }
+.news-panel-date { font-size: 11.5px; color: var(--text-3); }
+.usermenu button.item.news-panel-readall { font-size: 12.5px; color: var(--text-2); }
+
+/* the kind of a news item — one quiet chip each */
+.news-kind {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 650;
+  background: var(--surface-3); color: var(--text-2); white-space: nowrap;
+}
+.news-kind.k-feature { background: var(--ok-soft); color: var(--ok-text); }
+.news-kind.k-conversion { background: var(--info-soft); color: var(--info-text); }
+.news-kind.k-maintenance { background: var(--surface-3); color: var(--text-2); }
+.news-kind.k-important { background: var(--warn-soft); color: var(--warn-text); }
+
+/* ----- /news ----- */
+.news-page { max-width: 860px; }
+.news-page .news-item { margin-bottom: 14px; gap: 6px; scroll-margin-top: 16px; }
+.news-item.fresh { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-ring), var(--shadow-sm); }
+.news-item.important { border-left: 4px solid var(--warn-strong); }
+.news-item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.news-item h2 { margin: 2px 0 0; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.news-new { font-size: 11px; font-weight: 750; color: var(--accent); text-transform: uppercase; letter-spacing: .4px; }
+.news-date { margin-left: auto; font-size: 12px; color: var(--text-3); }
+.news-body { font-size: 14px; line-height: 1.6; color: var(--text); }
+.news-body p { margin: 6px 0 0; }
+.news-body a { color: var(--info); word-break: break-word; }
+.news-empty { flex-direction: row; align-items: center; gap: 12px; color: var(--text-2); }
+.news-empty svg { width: 22px; height: 22px; color: var(--text-3); flex: none; }
+.news-empty p { margin: 0; }
+
+/* ----- the expiry reminder under the top bar (quiet: the hub's paid tint) ----- */
+.access-strip.paid-strip { background: var(--paid-bg); color: var(--paid-text); border-bottom-color: var(--paid-border); }
+.access-strip.paid-strip a { color: var(--paid-text); font-weight: 650; }
+.reminder-strip span { min-width: 0; }
+
+/* ----- sign-up: the optional fields; „Моят акаунт" pairs ----- */
+.auth-optional { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 10px 12px 12px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.auth-optional legend { padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.auth-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+@media (max-width: 480px) { .auth-pair { grid-template-columns: minmax(0, 1fr); } }
+
+/* ----- „Моите файлове": the limit line ----- */
+.conv-limit {
+  flex: none; display: flex; align-items: flex-start; gap: 8px; margin: 0 16px 8px; padding: 7px 12px; border-radius: var(--radius);
+  font-size: 12.5px; line-height: 1.45; background: var(--info-soft); color: var(--info-text); border: 1px solid var(--info-border);
+}
+.conv-limit svg { width: 15px; height: 15px; flex: none; margin-top: 2px; }
+.conv-limit.full { background: var(--warn-soft); color: var(--warn-text); border-color: var(--warn-border); }
+
+/* ----- admin: users — filter chips and the bulk bar ----- */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 600;
+}
+.chip:hover { background: var(--surface-2); }
+.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-press); }
+.chip.warn { border-color: var(--warn-border); }
+.chip.warn.on { background: var(--warn-soft); color: var(--warn-text); border-color: var(--warn-strong); }
+.chip-n { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font-size: 11px; text-align: center; }
+.chip.on .chip-n { background: var(--surface); }
+.admin-bulkbar {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 10px;
+  border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--surface-2); color: var(--text-2);
+}
+.admin-bulkbar.on { border-color: var(--accent); background: var(--accent-soft); }
+.admin-bulkbar .bulk-label { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: 12.5px; font-weight: 650; }
+.admin-bulkbar .bulk-label svg { width: 15px; height: 15px; }
+.admin-bulkbar .bulk-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border); }
+.admin-bulkbar .bulk-hint { margin-left: auto; }
+
+/* the password link in the user's card */
+.key-box.link-box { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+
+/* keys.db preview */
+.keys-table td { vertical-align: top; }
+.keys-table td.mono { font-family: var(--font-mono); white-space: nowrap; }
+.warn-text { color: var(--warn); font-weight: 600; }
+
+/* ----- admin: settings — the internal / commercial switch, the dashboard line ----- */
+.mode-switch { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.mode-switch input { margin-top: 3px; flex: none; }
+.mode-switch > span { display: flex; flex-direction: column; gap: 3px; }
+.mode-switch.on { background: var(--paid-bg); border-color: var(--paid-border); }
+.mode-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--radius); font-size: 12.5px; border: 1px solid var(--border); background: var(--surface); }
+.mode-line.internal { background: var(--paid-bg); border-color: var(--paid-border); color: var(--paid-text); }
+.mode-line.commercial { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok-text); }
+.mode-line .linklike { margin-left: auto; }
+.admin-card > header .card-ic { width: 16px; height: 16px; color: var(--text-3); flex: none; }
+.admin-card > header .badge { flex: none; }
+
+/* the dashboard's eight tiles: one row on a wide screen, two even rows below */
+.admin .kpis { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@media (max-width: 1350px) { .admin .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .admin .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* a link that looks like a button („Отвори имейл…", „Подновяване — пишете ни") */
+a.btn { text-decoration: none; }
+
+/* ----- admin: news ----- */
+.news-admin-table td { vertical-align: top; }
+.news-textarea { min-height: 180px; height: auto; padding: 8px 10px; line-height: 1.5; resize: vertical; font-family: var(--font); }

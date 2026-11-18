@@ -1,0 +1,14 @@
+# Text files are stored and checked out with LF line endings: the scripts and
+# configs run on Linux, and LF is what was installed and tested.
+* text=auto eol=lf
+
+# Binary: the built app, the native SQLite libraries, the Excel templates
+*.dll   binary
+*.so    binary
+*.dylib binary
+*.a     binary
+*.pdb   binary
+*.xlsx  binary
+*.xls   binary
+*.png   binary
+*.ico   binary

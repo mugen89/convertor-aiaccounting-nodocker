@@ -1,0 +1,477 @@
+/* ===== Scheti — design tokens =====
+   Neutral slate surfaces, a spreadsheet-green accent, blue for information,
+   amber for caution and red for errors. No purple / magenta / indigo. */
+:root {
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --surface-2: #f7f9fa;
+  --surface-3: #f0f3f5;
+  --border: #d8dee4;
+  --border-soft: #e6eaee;
+  --border-strong: #b9c2cb;
+
+  --text: #1d2730;
+  --text-2: #4b5a67;
+  --text-3: #7a8793;
+  --text-inv: #ffffff;
+
+  --accent: #1f7a4d;
+  --accent-hover: #186640;
+  --accent-press: #145535;
+  --accent-soft: #e5f2eb;
+  --accent-ring: rgba(31, 122, 77, 0.28);
+
+  --info: #1b67a8;
+  --info-soft: #e6f0f8;
+  --warn: #9a5b00;
+  --warn-strong: #c27a0e;
+  --warn-soft: #fff3d9;
+  --danger: #b4322a;
+  --danger-soft: #fbe9e7;
+  --ok: #1f7a4d;
+  --ok-soft: #e5f2eb;
+
+  /* module identity — small chips only */
+  --mod-sales: #1b67a8;
+  --mod-purchases: #1f7a4d;
+  --mod-protocols: #b0670a;
+  --mod-foreign: #0e7069;
+  --mod-ai: #3d5566;
+  --mod-diary: #2f4a8a;              /* „Сравнение на дневници" (navy, as the standalone app's header) */
+
+  /* home: the import from Excel / TXT while it is locked (not signed in / not
+     activated) — a quiet yellow that fades once the account is activated */
+  --paid-bg: #fffaeb;
+  --paid-border: #ecdcae;
+  --paid-text: #6b4e0b;
+
+  /* grid */
+  --grid-header: #f1f3f5;
+  --grid-header-text: #334250;
+  --grid-line: #e2e6ea;
+  --grid-gutter: #f6f7f9;
+  --grid-row-alt: #fbfcfc;
+  --grid-readonly: #f6f8f9;
+  --grid-sel-fill: rgba(31, 122, 77, 0.11);
+  --grid-sel-border: #1f7a4d;
+  --grid-invalid: #f7d4d1;
+  --grid-vat: #fff5d2;
+  --grid-folder0: #ffe8a5;
+  --grid-locked: #f1f2f4;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 32, 0.06);
+  --shadow: 0 2px 8px rgba(16, 24, 32, 0.08), 0 1px 2px rgba(16, 24, 32, 0.06);
+  --shadow-lg: 0 18px 48px rgba(16, 24, 32, 0.18), 0 2px 8px rgba(16, 24, 32, 0.08);
+
+  --row-h: 27px;
+  --header-h: 34px;
+  color-scheme: light;
+
+  /* --- tokens the themes below override (light = the original palette) --- */
+  --on-accent: #ffffff;               /* text on solid accent / info / danger */
+  --topbar-bg: #1c2a32;               /* top bar, sign-in panel, code blocks — dark in every theme */
+  --topbar-border: #0f181d;
+  --btn-hover-border: #a9b3bd;
+  --btn-active: #e6eaee;
+  --info-hover: #165a93;
+  --info-border: #bcd5ea;
+  --info-text: #163f63;
+  --ok-border: #b5d9c4;
+  --ok-text: #134a2f;
+  --warn-border: #efd29a;
+  --warn-text: #5a3600;
+  --warn-hover: #ffe8b5;
+  --warn-faint: #fffaf0;
+  --input-warn: #fff3c4;
+  --danger-border: #e2b4af;
+  --danger-border-strong: #d99891;
+  --danger-text: #7a1f19;
+  --danger-hover: #9c2a23;
+  --amber-bg: #ffe1a8;
+  --amber-border: #e0a640;
+  --amber-text: #6b3f00;
+  --amber-solid: #e7a23a;
+  --amber-solid-text: #2f1d00;
+  --filter-bg: #ffefd9;
+  --filter-border: #f3cf9f;
+  --filter-text: #7a3f00;
+  --filter-hover: #ffe6c4;
+  --backdrop: rgba(20, 30, 38, 0.42);
+  --busy-backdrop: rgba(238, 241, 244, 0.6);
+  --toast-bg: #1f2b33;
+  --toast-text: #ffffff;
+  --toast-warn: #6b3f00;
+  --row-hover: #f6faf8;
+  --chart-grid: #e9edf0;
+  --chart-base: #c9d1d8;
+  --scroll-thumb: #c4ccd3;
+  --scroll-thumb-hover: #a9b3bc;
+  --modal-border: #9aa6b1;
+
+  --grid-header-hover: #e8ecef;
+  --grid-sel-head: #dfe9e3;
+  --grid-lock-icon: #9a6a12;
+  --grid-icon: #98a6b3;
+  --grid-icon-hover: rgba(29, 39, 48, .08);
+  --grid-funnel-on: #c4610f;
+  --grid-funnel-on-bg: #ffe7c7;
+  --grid-readonly-text: #3d4b57;
+  --grid-locked-text: #55626e;
+  --grid-active-veil: rgba(255, 255, 255, .55);
+  --grid-check-border: #8d99a5;
+  --grid-check-ro: #6f8a7c;
+  --grid-editor-shadow: rgba(0, 0, 0, .18);
+  --grid-calc-head: #eef1f6;
+  --grid-calc-icon: #5b6b8c;
+  --grid-tinted-text: inherit;        /* text on user-coloured (diary / treatment) cells */
+
+  /* „ДДС %" shades (sales) */
+  --vr-20-bg: #e3f3e8;  --vr-20-text: #1e6b3a;
+  --vr-9-bg: #e4eefb;   --vr-9-text: #1f4f8f;
+  --vr-0-bg: #eceef1;   --vr-0-text: #5a6672;
+  --vr-odd-bg: #fbe1e1; --vr-odd-text: #a1261f;
+}
+
+/* ===== themes — set on <html data-theme="…">, stored per account ===== */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11171c;
+  --surface: #1a2229;
+  --surface-2: #202a32;
+  --surface-3: #26313a;
+  --border: #35424d;
+  --border-soft: #2b3640;
+  --border-strong: #4c5b68;
+  --text: #e2e8ed;
+  --text-2: #b4c1cb;
+  --text-3: #8697a4;
+  --text-inv: #10161a;
+  --accent: #2e9a63;
+  --accent-hover: #37ad71;
+  --accent-press: #5cc48f;
+  --accent-soft: #19362a;
+  --accent-ring: rgba(76, 190, 130, 0.35);
+  --info: #3b88cc;
+  --info-soft: #172c40;
+  --warn: #e0a54a;
+  --warn-strong: #e8a53a;
+  --warn-soft: #3a2c12;
+  --danger: #df5a52;
+  --danger-soft: #3d1c1a;
+  --ok: #4cbe82;
+  --ok-soft: #173326;
+  --mod-sales: #3b88cc;
+  --mod-purchases: #2e9a63;
+  --mod-protocols: #d08a2a;
+  --mod-foreign: #2a9a91;
+  --mod-ai: #6b8799;
+  --mod-diary: #5f82c9;
+  --paid-bg: #221f15;
+  --paid-border: #4a4128;
+  --paid-text: #e3cd8f;
+  --grid-header: #222c34;
+  --grid-header-text: #cbd5dd;
+  --grid-line: #2c3741;
+  --grid-gutter: #1f282f;
+  --grid-row-alt: #1d252c;
+  --grid-readonly: #1f282f;
+  --grid-sel-fill: rgba(76, 190, 130, 0.16);
+  --grid-sel-border: #4cbe82;
+  --grid-invalid: #5a2522;
+  --grid-vat: #e9d993;
+  --grid-folder0: #e8c76a;
+  --grid-locked: #232b32;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+
+  --on-accent: #ffffff;
+  --topbar-bg: #0b1014;
+  --topbar-border: #000000;
+  --btn-hover-border: #5d6c79;
+  --btn-active: #2c3842;
+  --info-hover: #4a97da;
+  --info-border: #2b5274;
+  --info-text: #a9d0f2;
+  --ok-border: #2c5e44;
+  --ok-text: #a6e3c2;
+  --warn-border: #6e5320;
+  --warn-text: #f3d28e;
+  --warn-hover: #4a3816;
+  --warn-faint: #2a2214;
+  --input-warn: #4a3d16;
+  --danger-border: #6e322e;
+  --danger-border-strong: #8a3c37;
+  --danger-text: #f3b0aa;
+  --danger-hover: #c6443d;
+  --amber-bg: #4d3810;
+  --amber-border: #a8782a;
+  --amber-text: #f6d595;
+  --amber-solid: #e0a03a;
+  --amber-solid-text: #1f1300;
+  --filter-bg: #46300f;
+  --filter-border: #8a6224;
+  --filter-text: #f5cf95;
+  --filter-hover: #563b13;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --busy-backdrop: rgba(10, 14, 17, 0.55);
+  --toast-bg: #2b3842;
+  --toast-warn: #7a4a08;
+  --row-hover: #222d36;
+  --chart-grid: #2b3640;
+  --chart-base: #46535f;
+  --scroll-thumb: #3e4b56;
+  --scroll-thumb-hover: #55636f;
+  --modal-border: #5d6c79;
+  --grid-header-hover: #2a353e;
+  --grid-sel-head: #1f3a2d;
+  --grid-lock-icon: #e0b04f;
+  --grid-icon: #6d7e8b;
+  --grid-icon-hover: rgba(255, 255, 255, .08);
+  --grid-funnel-on: #f0a050;
+  --grid-funnel-on-bg: #4a3214;
+  --grid-readonly-text: #c3ccd3;
+  --grid-locked-text: #a5b0b9;
+  --grid-active-veil: rgba(255, 255, 255, .08);
+  --grid-check-border: #6d7e8b;
+  --grid-check-ro: #4d7a62;
+  --grid-editor-shadow: rgba(0, 0, 0, .55);
+  --grid-calc-head: #26303d;
+  --grid-calc-icon: #9fb2d6;
+  --grid-tinted-text: #10161a;
+  --vr-20-bg: #173a26;  --vr-20-text: #8fe0b2;
+  --vr-9-bg: #172f4a;   --vr-9-text: #9cc8f3;
+  --vr-0-bg: #2a333b;   --vr-0-text: #b9c4cc;
+  --vr-odd-bg: #4a1d1b; --vr-odd-text: #ffaaa3;
+}
+
+:root[data-theme="contrast-light"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --surface-3: #e9e9e9;
+  --border: #5c5c5c;
+  --border-soft: #8a8a8a;
+  --border-strong: #1a1a1a;
+  --text: #000000;
+  --text-2: #1a1a1a;
+  --text-3: #333333;
+  --accent: #005c2e;
+  --accent-hover: #004a25;
+  --accent-press: #003a1d;
+  --accent-soft: #d2ecdc;
+  --accent-ring: rgba(0, 92, 46, 0.5);
+  --info: #003d7a;
+  --info-soft: #d6e6f7;
+  --warn: #5c3300;
+  --warn-strong: #8a4d00;
+  --warn-soft: #ffe7a8;
+  --danger: #a10000;
+  --danger-soft: #ffd9d6;
+  --ok: #005c2e;
+  --ok-soft: #d2ecdc;
+  --paid-bg: #fff6d6;
+  --paid-border: #8a6a00;
+  --paid-text: #3d2a00;
+  --grid-header: #e3e3e3;
+  --grid-header-text: #000000;
+  --grid-line: #9a9a9a;
+  --grid-gutter: #ececec;
+  --grid-row-alt: #ffffff;
+  --grid-readonly: #f0f0f0;
+  --grid-sel-fill: rgba(0, 92, 46, 0.18);
+  --grid-sel-border: #003a1d;
+  --grid-invalid: #ffb3ad;
+  --grid-vat: #fff0a0;
+  --grid-folder0: #ffd860;
+  --grid-locked: #e4e4e4;
+  --topbar-bg: #000000;
+  --topbar-border: #000000;
+  --btn-hover-border: #000000;
+  --btn-active: #d4d4d4;
+  --info-hover: #002e5c;
+  --info-border: #003d7a;
+  --info-text: #002a54;
+  --ok-border: #005c2e;
+  --ok-text: #003a1d;
+  --warn-border: #8a4d00;
+  --warn-text: #3d2200;
+  --warn-hover: #ffd77a;
+  --warn-faint: #fff5d6;
+  --input-warn: #ffe680;
+  --danger-border: #a10000;
+  --danger-border-strong: #700000;
+  --danger-text: #6b0000;
+  --danger-hover: #7a0000;
+  --amber-bg: #ffd77a;
+  --amber-border: #8a4d00;
+  --amber-text: #3d2200;
+  --amber-solid: #b86b00;
+  --amber-solid-text: #ffffff;
+  --filter-bg: #ffd9a8;
+  --filter-border: #8a4d00;
+  --filter-text: #3d2200;
+  --filter-hover: #ffc98a;
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --row-hover: #e2f1e8;
+  --chart-grid: #b0b0b0;
+  --chart-base: #5c5c5c;
+  --scroll-thumb: #7a7a7a;
+  --scroll-thumb-hover: #4a4a4a;
+  --modal-border: #000000;
+  --grid-header-hover: #d0d0d0;
+  --grid-sel-head: #bfe3cd;
+  --grid-lock-icon: #6b4000;
+  --grid-icon: #4a4a4a;
+  --grid-funnel-on: #8a3d00;
+  --grid-funnel-on-bg: #ffd9a8;
+  --grid-readonly-text: #1a1a1a;
+  --grid-locked-text: #262626;
+  --grid-check-border: #333333;
+  --grid-check-ro: #2f5a43;
+  --grid-calc-head: #dde3ef;
+  --grid-calc-icon: #1f2f55;
+  --vr-20-bg: #c5ebd2;  --vr-20-text: #003a1d;
+  --vr-9-bg: #c9def7;   --vr-9-text: #002a54;
+  --vr-0-bg: #dcdcdc;   --vr-0-text: #1a1a1a;
+  --vr-odd-bg: #ffbdb8; --vr-odd-text: #6b0000;
+}
+
+:root[data-theme="contrast-dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #141414;
+  --surface-3: #1f1f1f;
+  --border: #9a9a9a;
+  --border-soft: #6a6a6a;
+  --border-strong: #ffffff;
+  --text: #ffffff;
+  --text-2: #f0f0f0;
+  --text-3: #d0d0d0;
+  --text-inv: #000000;
+  --accent: #3fe08c;
+  --accent-hover: #6deaa8;
+  --accent-press: #9af3c4;
+  --accent-soft: #0b3a22;
+  --accent-ring: rgba(63, 224, 140, 0.55);
+  --info: #6fb8ff;
+  --info-soft: #0b2440;
+  --warn: #ffd04d;
+  --warn-strong: #ffc21a;
+  --warn-soft: #3a2b00;
+  --danger: #ff6b66;
+  --danger-soft: #3d0b0a;
+  --ok: #3fe08c;
+  --ok-soft: #0b3a22;
+  --mod-sales: #6fb8ff;
+  --mod-purchases: #3fe08c;
+  --mod-protocols: #ffb547;
+  --mod-foreign: #3fd9cc;
+  --mod-ai: #a8c4d6;
+  --mod-diary: #9db8ff;
+  --paid-bg: #171300;
+  --paid-border: #b39a2e;
+  --paid-text: #ffe8a3;
+  --grid-header: #1a1a1a;
+  --grid-header-text: #ffffff;
+  --grid-line: #5a5a5a;
+  --grid-gutter: #121212;
+  --grid-row-alt: #0a0a0a;
+  --grid-readonly: #161616;
+  --grid-sel-fill: rgba(63, 224, 140, 0.22);
+  --grid-sel-border: #3fe08c;
+  --grid-invalid: #6b0f0c;
+  --grid-vat: #fff07a;
+  --grid-folder0: #ffd34d;
+  --grid-locked: #1c1c1c;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-lg: 0 0 0 1px #ffffff;
+  --on-accent: #000000;
+  --topbar-bg: #000000;
+  --topbar-border: #ffffff;
+  --btn-hover-border: #ffffff;
+  --btn-active: #2a2a2a;
+  --info-hover: #9ccfff;
+  --info-border: #6fb8ff;
+  --info-text: #bfe0ff;
+  --ok-border: #3fe08c;
+  --ok-text: #b8f7d4;
+  --warn-border: #ffd04d;
+  --warn-text: #ffe599;
+  --warn-hover: #4d3a00;
+  --warn-faint: #1f1700;
+  --input-warn: #4d3a00;
+  --danger-border: #ff6b66;
+  --danger-border-strong: #ffa3a0;
+  --danger-text: #ffc2bf;
+  --danger-hover: #ff9a96;
+  --amber-bg: #4d3500;
+  --amber-border: #ffc21a;
+  --amber-text: #ffe599;
+  --amber-solid: #ffc21a;
+  --amber-solid-text: #000000;
+  --filter-bg: #4d2e00;
+  --filter-border: #ffb547;
+  --filter-text: #ffdca8;
+  --filter-hover: #663d00;
+  --backdrop: rgba(0, 0, 0, 0.75);
+  --busy-backdrop: rgba(0, 0, 0, 0.6);
+  --toast-bg: #1f1f1f;
+  --toast-warn: #4d3500;
+  --row-hover: #1c2a22;
+  --chart-grid: #3a3a3a;
+  --chart-base: #9a9a9a;
+  --scroll-thumb: #8a8a8a;
+  --scroll-thumb-hover: #c0c0c0;
+  --modal-border: #ffffff;
+  --grid-header-hover: #2a2a2a;
+  --grid-sel-head: #0f4a2b;
+  --grid-lock-icon: #ffd04d;
+  --grid-icon: #c0c0c0;
+  --grid-icon-hover: rgba(255, 255, 255, .15);
+  --grid-funnel-on: #ffb547;
+  --grid-funnel-on-bg: #4d2e00;
+  --grid-readonly-text: #f0f0f0;
+  --grid-locked-text: #e0e0e0;
+  --grid-active-veil: rgba(255, 255, 255, .1);
+  --grid-check-border: #c0c0c0;
+  --grid-check-ro: #2f8a5c;
+  --grid-editor-shadow: rgba(255, 255, 255, .25);
+  --grid-calc-head: #141c2e;
+  --grid-calc-icon: #b8ccff;
+  --grid-tinted-text: #000000;
+  --vr-20-bg: #0b4a26;  --vr-20-text: #b8f7d4;
+  --vr-9-bg: #0b2f57;   --vr-9-text: #cfe6ff;
+  --vr-0-bg: #2a2a2a;   --vr-0-text: #ffffff;
+  --vr-odd-bg: #6b0f0c; --vr-odd-text: #ffd6d4;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 13.5px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--info); }
+::selection { background: rgba(27, 103, 168, 0.18); }
+
+/* scrollbars — quiet, but wide enough to grab */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: content-box; border: 3px solid transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }

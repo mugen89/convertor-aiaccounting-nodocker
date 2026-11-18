@@ -1,0 +1,60 @@
+/* ===== ПРОТОКОЛИ — module layout =====
+   ProtocolForm's frame: the toolbar bands on the left, the fenced „Действия“
+   frame in the top right (Generate · Редове без ЕИК · ── · Изтрий избраните). */
+
+.pr-top { flex: none; display: flex; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--border); }
+.pr-top-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.pr-top-main > .ribbon { border-bottom: 0; }
+
+/* A band = a fixed title column + its frames, which wrap under each other
+   (never under the title). */
+.pr-band { display: flex; align-items: flex-start; gap: 10px; padding: 6px 10px; background: var(--surface-2); border-top: 1px solid var(--border-soft); }
+.pr-band-title {
+  flex: none; width: 152px; min-height: 36px; display: flex; align-items: center; gap: 6px;
+  font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .5px; color: var(--text-3);
+}
+.pr-band-title svg { width: 14px; height: 14px; color: var(--mod-protocols); flex: none; }
+button.pr-band-title { border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; font-family: inherit; }
+button.pr-band-title:hover { color: var(--text); }
+.pr-band-items { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.pr-band-items.collapsed { align-self: center; font-size: 12px; color: var(--text-3); }
+.pr-band .setter .muted { font-size: 12px; white-space: nowrap; }
+.pr-band input[type='date'].input { width: 140px; }
+.pr-band .check { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.pr-band .setter.pr-scope { background: var(--warn-faint); border-color: var(--warn-border); }
+
+.pr-actions {
+  flex: none; width: 222px; margin: 8px 12px 8px 4px; padding: 10px;
+  display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid var(--border); border-top: 3px solid var(--mod-protocols); border-radius: var(--radius-lg);
+  background: var(--surface-2); align-self: flex-start;
+}
+.pr-actions-title { font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .5px; color: var(--text-3); }
+.pr-actions .btn { width: 100%; justify-content: flex-start; }
+.pr-actions .pr-generate { height: 46px; font-size: 15px; font-weight: 650; justify-content: center; }
+.pr-actions .pr-generate svg { width: 18px; height: 18px; }
+/* The delete button never moves: the slot above it keeps its height whether
+   „Редове без ЕИК“ is shown or not (ProtocolForm.pnlActions). */
+.pr-actions .pr-slot { height: 30px; }
+.pr-actions .pr-sep { height: 1px; background: var(--border); margin: 2px 0; }
+
+.pr-version { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--amber-bg); color: var(--amber-text); }
+
+/* Row states (gridMain_CellFormatting): excluded from the file → struck
+   through and grey; not emittable → red text; booked before its document →
+   amber text. The backgrounds come from cellBackground. */
+.dg-cell.pr-struck { color: var(--text-3); }
+.dg-cell.pr-struck > .t { text-decoration: line-through; }
+.dg-cell.pr-bad { color: var(--danger-text); }
+.dg-cell.pr-late { color: var(--warn-text); }
+
+.pr-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* settings dialog */
+.pr-fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 14px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.pr-fieldset legend { padding: 0 4px; font-size: 12px; font-weight: 650; color: var(--text-2); }
+.pr-frow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.pr-frow > .lbl { width: 210px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.pr-frow > .lbl.second { width: 200px; margin-left: 18px; }
+.pr-frow > .input { width: 150px; }
+.pr-hint { font-size: 11.5px; color: var(--text-3); line-height: 1.45; white-space: pre-wrap; }

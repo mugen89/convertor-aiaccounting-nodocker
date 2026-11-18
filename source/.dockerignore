@@ -1,0 +1,8 @@
+**/node_modules
+**/bin
+**/obj
+client/dist
+server/wwwroot
+.env
+*.ps1
+.claude

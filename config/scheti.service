@@ -1,0 +1,30 @@
+# /etc/systemd/system/scheti.service — Scheti as a Linux service.
+#   sudo systemctl daemon-reload && sudo systemctl enable --now scheti
+#   journalctl -u scheti -f          # the log
+[Unit]
+Description=Scheti web (converters for Счетоводство Плюс and Microinvest)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=scheti
+Group=scheti
+WorkingDirectory=/opt/scheti/app
+ExecStart=/usr/bin/dotnet /opt/scheti/app/Scheti.Web.dll
+EnvironmentFile=/etc/scheti/scheti.env
+# only this machine: the tunnel / reverse proxy reaches it here, the internet never directly
+Environment=ASPNETCORE_URLS=http://127.0.0.1:8080
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+Environment=TZ=Europe/Sofia
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+SyslogIdentifier=scheti
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
