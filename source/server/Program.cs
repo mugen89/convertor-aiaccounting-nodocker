@@ -195,6 +195,9 @@ app.Use((ctx, next) =>
     if (ctx.Request.Path.Equals("/index.html", StringComparison.OrdinalIgnoreCase)) ctx.Request.Path = "/";
     return next();
 });
+// Explicit, after UsePathBase above: otherwise WebApplication adds routing at the very start and
+// matches the endpoint on the full path (/app/convertor/api/... -> the SPA fallback, 404).
+app.UseRouting();
 app.UseStaticFiles();
 app.UseApiPipeline();
 
