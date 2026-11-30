@@ -4,6 +4,7 @@
 // an account. api.ts calls expired() when the server answers 401 (session
 // ended, account blocked): the pages that need an account then send the user
 // to the sign-in page, which says why.
+import { withBase } from './basePath';
 import { useSyncExternalStore } from 'react';
 import { applyTheme, type Theme } from './theme';
 
@@ -72,7 +73,7 @@ export class AuthError extends Error {
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch('/api/auth' + path, {
+    res = await fetch(withBase('/api/auth' + path), {
       method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),

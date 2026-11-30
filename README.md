@@ -8,16 +8,16 @@
 Scheti: online converters that turn Bulgarian accounting exports (the AI
 Accounting OCR export, Excel, TXT) into import files for **Счетоводство Плюс**
 and **Microinvest Делта Pro**, with accounts, an admin panel, news and
-reminders. ASP.NET Core 9 + React, PostgreSQL.
+reminders. ASP.NET Core 8 + React, PostgreSQL.
 
-This folder runs it as an ordinary service: the .NET 9 runtime, a PostgreSQL
+This folder runs it as an ordinary service: the .NET 8 runtime, a PostgreSQL
 17, the ready-built app, systemd on Linux (Windows notes in §5), and the
 **Cloudflare Tunnel**, **Caddy** or **nginx** as the HTTPS front door. (With
 Docker: the `convertor-aiaccounting-docker` repository.)
 
 | In this folder | What it is |
 |---|---|
-| `app/` | the **ready build** (framework-dependent, runs on Linux and Windows x64 with the ASP.NET Core 9 runtime): `dotnet Scheti.Web.dll`. The website is in `app/wwwroot` |
+| `app/` | the **ready build** (framework-dependent, runs on Linux and Windows x64 with the ASP.NET Core 8 runtime): `dotnet Scheti.Web.dll`. The website is in `app/wwwroot` |
 | `scripts/install-ubuntu.sh` | installs everything on Ubuntu 24.04 (§3) — also how you update |
 | `scripts/backup.sh`, `scripts/restore.sh` | database backup and restore (Linux) |
 | `config/scheti.env.example` | every setting, explained (→ `/etc/scheti/scheti.env`) |
@@ -35,7 +35,7 @@ Docker: the `convertor-aiaccounting-docker` repository.)
 - Root (sudo), outbound internet.
 - To go online through Cloudflare: a Cloudflare account with the domain's DNS on Cloudflare.
 
-What runs on the server: the **ASP.NET Core 9 runtime**, **PostgreSQL 17**
+What runs on the server: the **ASP.NET Core 8 runtime**, **PostgreSQL 17**
 (the office installation's version — its dumps restore only into 17 or newer),
 the font **Liberation** (the Excel exports need a font), time zone
 **Europe/Sofia** (activation dates are local calendar days).
@@ -74,8 +74,8 @@ prints the **first administrator's** password (also in `scheti.env`). Then:
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl gnupg software-properties-common tzdata fonts-liberation
 sudo timedatectl set-timezone Europe/Sofia
-# .NET 9 — ASP.NET Core runtime
-sudo add-apt-repository -y ppa:dotnet/backports && sudo apt-get install -y aspnetcore-runtime-9.0
+# .NET 8 — ASP.NET Core runtime
+sudo add-apt-repository -y ppa:dotnet/backports && sudo apt-get install -y aspnetcore-runtime-8.0
 # PostgreSQL 17
 sudo install -d /usr/share/postgresql-common/pgdg
 sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
@@ -155,7 +155,7 @@ do **not** turn on *Under Attack Mode* / *Bot Fight Mode* for the whole site
 The build in `app/` runs on Windows as it is (verified with
 `dotnet Scheti.Web.dll` on 2026-11-18); the service wiring below was not tested.
 
-1. Install the **ASP.NET Core 9 Hosting Bundle** (<https://dotnet.microsoft.com/download/dotnet/9.0>) and **PostgreSQL 17** (the EnterpriseDB installer, or a managed database). Create the role and database `scheti` (pgAdmin or `psql`, as in §3).
+1. Install the **ASP.NET Core 8 Hosting Bundle** (<https://dotnet.microsoft.com/download/dotnet/8.0>) and **PostgreSQL 17** (the EnterpriseDB installer, or a managed database). Create the role and database `scheti` (pgAdmin or `psql`, as in §3).
 2. Time zone: *(UTC+02:00) Helsinki, Kyiv, Riga, Sofia, Tallinn, Vilnius* (the `TZ` variable does not apply on Windows).
 3. Copy `app\` to `C:\Scheti\app`.
 4. **IIS** (recommended on Windows): copy `config\web.config` over `C:\Scheti\app\web.config` and fill in its values (out-of-process hosting, 100 MB request limit); a site with physical path `C:\Scheti\app`, application pool *No Managed Code*. HTTPS: an IIS binding with a certificate, or a `localhost:8080` binding behind the Cloudflare Tunnel (cloudflared for Windows; the public hostname → `localhost:8080`).
@@ -210,11 +210,11 @@ sudo bash scripts/install-ubuntu.sh       # replaces /opt/scheti/app (the old on
 
 Database changes apply themselves on start (additive). A restart drops what
 users have open and not saved — update outside office hours. Keep Ubuntu
-updated (`sudo apt upgrade` also brings .NET 9 patch releases).
+updated (`sudo apt upgrade` also brings .NET 8 patch releases).
 
 ## 9. Building `app/` from the source
 
-Needs the **.NET 9 SDK** and **Node.js 22** (the same steps as the Docker build):
+Needs the **.NET 8 SDK** and **Node.js 22** (the same steps as the Docker build):
 
 ```bash
 cd source/client && npm ci && npx tsc --noEmit -p tsconfig.json && npx vite build

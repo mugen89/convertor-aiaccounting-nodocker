@@ -2,6 +2,7 @@
 // Настройки → „Сайт и контакти“) and the support address. Fetched once per page
 // load and shared. There are no message forms: people write to the support
 // address (the forms were removed on 2026-11-16).
+import { withBase } from './basePath';
 import { useEffect, useState } from 'react';
 
 /** Where every question, access request and problem report goes (also on the server: Site/SiteEndpoints.cs). */
@@ -38,7 +39,7 @@ let cached: Promise<SiteInfo> | null = null;
 
 export function siteInfo(): Promise<SiteInfo> {
   if (!cached)
-    cached = fetch('/api/site/info')
+    cached = fetch(withBase('/api/site/info'))
       .then((r) => r.json())
       .then((j) => ({ ...EMPTY, ...(j?.data ?? {}) }) as SiteInfo)
       .catch(() => {

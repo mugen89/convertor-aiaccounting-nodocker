@@ -1,3 +1,4 @@
+import { withBase } from '@/lib/basePath';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -127,7 +128,7 @@ export default function AiProtocolsPage() {
       const s = settingsRef.current;
       if (!s) return; // never loaded — nothing of the user's to save
       try {
-        void fetch('/api/ai-protocols/settings', {
+        void fetch(withBase('/api/ai-protocols/settings'), {
           method: 'POST',
           keepalive: true,
           headers: { 'Content-Type': 'application/json', 'X-Workspace': workspaceId('ai-protocols') },

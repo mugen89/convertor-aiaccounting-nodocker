@@ -305,14 +305,14 @@ namespace SchetiSalesConvertor.Web.Auth
             g.MapGet("/link", (HttpContext ctx, string token) =>
             {
                 var used = AuthSessions.UseLink(token);
-                if (used == null) return Results.Redirect("/login?link=invalid");
+                if (used == null) return Results.Redirect(ctx.Request.PathBase + "/login?link=invalid");
                 var u = Users.Get(used.Value.userId);
-                if (u == null || u.Disabled) return Results.Redirect("/login?link=blocked");
+                if (u == null || u.Disabled) return Results.Redirect(ctx.Request.PathBase + "/login?link=blocked");
 
                 AuthSessions.Start(ctx, u, "link");
                 Workspaces.AdoptGuest(Guests.Peek(ctx), u.Id);
                 Activity.Log(ActivityKinds.LinkLogin, u, "", "вход с връзка", used.Value.target, 200, 0, AuthSessions.ClientIp(ctx));
-                return Results.Redirect(AuthSessions.SafeTarget(used.Value.target));
+                return Results.Redirect(ctx.Request.PathBase + AuthSessions.SafeTarget(used.Value.target));
             });
         }
 

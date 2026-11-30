@@ -9,6 +9,7 @@
 // in order. A refusal ({ error }) is shown the same way and rejects the promise
 // so the caller can stop.
 
+import { withBase } from './basePath';
 import { ui, type Notice } from './ui';
 import { auth } from './auth';
 
@@ -70,7 +71,7 @@ async function request<T>(module: string, method: string, path: string, body?: u
   const done = opts.busy ? ui.busy(opts.busy) : null;
   let res: Response;
   try {
-    res = await fetch(`/api/${module}${path}`, { method, headers, body: payload });
+    res = await fetch(withBase(`/api/${module}${path}`), { method, headers, body: payload });
   } catch (e) {
     done?.();
     const err = new ApiError('Няма връзка', 'Сървърът не отговаря. Проверете дали приложението работи.', 0);

@@ -10,6 +10,18 @@ is still open. Newest entries first. Setup and moving the projects:
 
 ---
 
+## 2026-11-27 — .NET 8 (same as AI Accounting)
+
+The server moved from .NET 9 to .NET 8, the version the AI Accounting API runs on,
+so one runtime serves both on the same machine. `Scheti.Web.csproj`: `net8.0`,
+Npgsql 8.0.4, Microsoft.Data.Sqlite 8.0.11, System.Text.Encoding.CodePages 8.0.0
+(ClosedXML, NPOI and ExcelDataReader unchanged - they support .NET 8). Updated with
+it: `source/Dockerfile` (sdk/aspnet 8.0), `scripts/install-ubuntu.sh`
+(`aspnetcore-runtime-8.0`), `config/web.config` and `README.md`. No code used
+.NET 9-only APIs. `app/` holds the old .NET 9 build until it is rebuilt.
+
+---
+
 ## 2026-11-18 (3) — Live on 8108; `SCHETI_PROXY`; two handoff packages (Docker / without Docker)
 
 **Goal:** run the current version on the office installation (8108), and prepare two

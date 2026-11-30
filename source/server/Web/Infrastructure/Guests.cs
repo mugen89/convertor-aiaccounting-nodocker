@@ -51,7 +51,7 @@ namespace SchetiSalesConvertor.Web.Infrastructure
                     HttpOnly = true,
                     SameSite = SameSiteMode.Lax,
                     Secure = ctx.Request.IsHttps,
-                    Path = "/",
+                    Path = AuthSessions.CookiePath(ctx),
                     Expires = DateTime.UtcNow + CookieLifetime,
                     IsEssential = true,
                 });

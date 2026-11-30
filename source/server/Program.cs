@@ -144,6 +144,16 @@ else log.LogInformation("E-mail is not configured (SCHETI_SMTP_HOST / SCHETI_SMT
 
 // ===== pipeline =====
 
+// SCHETI_BASE_PATH: serve the app under a sub-path (e.g. /app/convertor) instead of the site root.
+// The proxy forwards the full path; the app strips the prefix here and writes it into index.html's <base href>.
+string basePath = (Environment.GetEnvironmentVariable("SCHETI_BASE_PATH") ?? "").Trim().TrimEnd('/');
+if (basePath.Length > 0 && !basePath.StartsWith("/")) basePath = "/" + basePath;
+if (basePath.Length > 0)
+{
+    app.UsePathBase(basePath);
+    log.LogInformation("Served under the sub-path {BasePath}.", basePath);
+}
+
 // Behind a reverse proxy or Cloudflare (SCHETI_PROXY, docs/HANDOFF.md §4):
 //   unset / 0     — no proxy: the client is the connection's address; any
 //                   X-Forwarded-* header is ignored (a client could fake it);
@@ -179,7 +189,12 @@ if (proxyMode == "1" || proxyMode == "true" || proxyMode == "proxy" || proxyMode
     log.LogInformation("Behind a proxy (SCHETI_PROXY={Mode}): the client's address and https come from the forwarded headers.", proxyMode);
 }
 
-app.UseDefaultFiles();
+// index.html always goes through the SPA fallback below (it gets the <base href>), never as a static file.
+app.Use((ctx, next) =>
+{
+    if (ctx.Request.Path.Equals("/index.html", StringComparison.OrdinalIgnoreCase)) ctx.Request.Path = "/";
+    return next();
+});
 app.UseStaticFiles();
 app.UseApiPipeline();
 
@@ -212,7 +227,9 @@ app.MapFallback(async ctx =>
         return;
     }
     ctx.Response.ContentType = "text/html; charset=utf-8";
-    await ctx.Response.SendFileAsync(index);
+    ctx.Response.Headers.CacheControl = "no-cache";
+    string html = await File.ReadAllTextAsync(index);
+    await ctx.Response.WriteAsync(html.Replace("<base href=\"/\" />", "<base href=\"" + ctx.Request.PathBase + "/\" />"));
 });
 
 app.Run();

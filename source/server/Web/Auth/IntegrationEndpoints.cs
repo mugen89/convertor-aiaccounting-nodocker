@@ -138,7 +138,7 @@ namespace SchetiSalesConvertor.Web.Auth
         {
             string env = Environment.GetEnvironmentVariable("SCHETI_PUBLIC_URL");
             if (!string.IsNullOrWhiteSpace(env)) return env.Trim().TrimEnd('/');
-            return ctx.Request.Scheme + "://" + ctx.Request.Host.Value;
+            return ctx.Request.Scheme + "://" + ctx.Request.Host.Value + ctx.Request.PathBase;
         }
 
         private static void RequireKey(HttpContext ctx)

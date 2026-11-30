@@ -7,7 +7,7 @@ COPY client/ ./
 RUN npx tsc --noEmit -p tsconfig.json && npx vite build
 
 # ===== 2. server (ASP.NET Core 9 + the conversion engine) =====
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS server
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS server
 WORKDIR /src
 COPY server/Scheti.Web.csproj ./
 RUN dotnet restore Scheti.Web.csproj
@@ -18,7 +18,7 @@ RUN rm -rf wwwroot bin \
 # ===== 3. runtime =====
 # Debian-based image on purpose: the engine needs full ICU (bg-BG culture data)
 # and tzdata; the Alpine images run in invariant-globalization mode.
-FROM mcr.microsoft.com/dotnet/aspnet:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
 # NPOI measures text (autosize, BIFF8 column widths) through SixLabors.Fonts,
 # which throws "No fonts found installed on the machine" on the bare image —
 # the Microinvest .xls export needs at least one font. Liberation Sans is

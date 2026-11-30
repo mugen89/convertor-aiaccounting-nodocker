@@ -9,6 +9,8 @@ export default defineConfig({
     port: 5173,
     proxy: { '/api': 'http://localhost:5199' },
   },
+  // Relative asset paths: the server sets <base href>, so the same build runs at / or under a sub-path.
+  base: './',
   build: {
     outDir: 'dist',
     sourcemap: false,

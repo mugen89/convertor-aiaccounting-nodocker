@@ -73,7 +73,7 @@ namespace SchetiSalesConvertor.Web.Auth
                 HttpOnly = true,
                 SameSite = SameSiteMode.Lax,
                 Secure = ctx.Request.IsHttps,
-                Path = "/",
+                Path = CookiePath(ctx),
                 Expires = expires,
                 IsEssential = true,
             });
@@ -161,7 +161,7 @@ namespace SchetiSalesConvertor.Web.Auth
                     cmd.ExecuteNonQuery();
                 }
             }
-            ctx.Response.Cookies.Delete(CookieName, new CookieOptions { Path = "/" });
+            ctx.Response.Cookies.Delete(CookieName, new CookieOptions { Path = CookiePath(ctx) });
         }
 
         public static int RevokeAll(long userId, long? exceptSessionOfThisRequestUser = null)
@@ -272,6 +272,9 @@ namespace SchetiSalesConvertor.Web.Auth
         }
 
         // Only paths inside this app — never an open redirect.
+        // Under SCHETI_BASE_PATH the cookies belong to that sub-path only, not to the other apps on the domain.
+        public static string CookiePath(HttpContext ctx) => ctx.Request.PathBase.HasValue ? ctx.Request.PathBase.Value : "/";
+
         public static string SafeTarget(string target)
         {
             string t = (target ?? "").Trim();

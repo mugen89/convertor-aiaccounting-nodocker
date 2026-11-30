@@ -10,7 +10,7 @@ namespace SchetiSalesConvertor
     // (the desktop build) a boxed double prints with 15 significant digits
     // ("G" = "G15"); since .NET Core 3.0 it prints the SHORTEST round-trippable
     // form instead. For a cached formula result such as 1304.5800000000002 the
-    // desktop read "1304,58" and .NET 9 would read "1304,5800000000002" — a
+    // desktop read "1304,58" and .NET (Core) would read "1304,5800000000002" — a
     // different raw amount, which the Row 2 equalisation treats differently
     // ("imprecise" credits are the ones it may nudge). Every reader routes its
     // cells through here so the web build sees exactly the text the desktop saw.

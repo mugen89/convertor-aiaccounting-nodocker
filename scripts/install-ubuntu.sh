@@ -4,7 +4,7 @@
 #
 #   sudo bash scripts/install-ubuntu.sh
 #
-# It installs: the .NET 9 ASP.NET Core runtime (Ubuntu's dotnet backports PPA),
+# It installs: the .NET 8 ASP.NET Core runtime (Ubuntu's dotnet backports PPA),
 # PostgreSQL 17 (the PostgreSQL project's apt repository — same major version
 # as the office installation, so its dumps restore), fonts and the time zone;
 # creates the system user "scheti", the database "scheti" with its own role
@@ -35,13 +35,13 @@ apt-get install -y -q ca-certificates curl gnupg software-properties-common tzda
 ln -sf /usr/share/zoneinfo/Europe/Sofia /etc/localtime
 echo "Europe/Sofia" > /etc/timezone
 
-say ".NET 9 — ASP.NET Core runtime"
-if dotnet --list-runtimes 2>/dev/null | grep -q '^Microsoft.AspNetCore.App 9\.'; then
-  echo "already installed: $(dotnet --list-runtimes | grep '^Microsoft.AspNetCore.App 9\.' | tail -1)"
+say ".NET 8 — ASP.NET Core runtime"
+if dotnet --list-runtimes 2>/dev/null | grep -q '^Microsoft.AspNetCore.App 8\.'; then
+  echo "already installed: $(dotnet --list-runtimes | grep '^Microsoft.AspNetCore.App 8\.' | tail -1)"
 else
   add-apt-repository -y ppa:dotnet/backports
   apt-get update -q
-  apt-get install -y -q aspnetcore-runtime-9.0
+  apt-get install -y -q aspnetcore-runtime-8.0
 fi
 
 say "PostgreSQL 17"

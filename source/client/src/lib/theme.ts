@@ -1,3 +1,4 @@
+import { withBase } from './basePath';
 // The colour theme. It belongs to the ACCOUNT (users.theme on the server, sent
 // with the session); localStorage remembers the last one so the first paint
 // already looks right (see index.html) — and it is all a visitor without an
@@ -35,7 +36,7 @@ export function applyTheme(t: Theme | null | undefined) {
 /** Saves the choice on the account. Throws when the server refuses. A visitor
  *  without an account keeps it in this browser only (applyTheme). */
 export async function saveTheme(t: Theme): Promise<void> {
-  const res = await fetch('/api/auth/theme', {
+  const res = await fetch(withBase('/api/auth/theme'), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ theme: t }),

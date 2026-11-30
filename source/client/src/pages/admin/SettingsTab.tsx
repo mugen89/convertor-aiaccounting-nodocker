@@ -1,3 +1,4 @@
+import { withBase } from '@/lib/basePath';
 import { useEffect, useState } from 'react';
 import { Copy, Globe, KeyRound, Mail, Save, Send } from 'lucide-react';
 import { Callout, Field } from '@/components/ui';
@@ -371,7 +372,7 @@ function SiteContactCard() {
     <section className="admin-card">
       <header>
         <h3>Сайт и контакти</h3>
-        <a className="btn sm ghost" href="/contact" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+        <a className="btn sm ghost" href={withBase('/contact')} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
           <Globe /> Виж „Контакти“
         </a>
       </header>
