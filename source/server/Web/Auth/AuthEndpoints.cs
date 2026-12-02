@@ -172,6 +172,7 @@ namespace SchetiSalesConvertor.Web.Auth
                 AuthSessions.Start(ctx, u, "register");
                 Workspaces.AdoptGuest(Guests.Peek(ctx), u.Id);
                 Activity.Log(ActivityKinds.Register, u, "", "регистрация", email, 200, 0, ip);
+                NotifyOfficeOfRegistration(u, req);
                 return Reply.Ok(Me(Users.Get(u.Id)));
             });
 
@@ -314,6 +315,28 @@ namespace SchetiSalesConvertor.Web.Auth
                 Activity.Log(ActivityKinds.LinkLogin, u, "", "вход с връзка", used.Value.target, 200, 0, AuthSessions.ClientIp(ctx));
                 return Results.Redirect(ctx.Request.PathBase + AuthSessions.SafeTarget(used.Value.target));
             });
+        }
+
+        // The office hears about every new account - SCHETI_OFFICE_EMAIL (.env); empty = nothing sent.
+        // Off the request like every e-mail (Mailer.Queue); a failure goes to the activity log.
+        private static void NotifyOfficeOfRegistration(UserRecord u, RegisterRequest req)
+        {
+            string office = (Environment.GetEnvironmentVariable("SCHETI_OFFICE_EMAIL") ?? "").Trim();
+            if (office.Length == 0) return;
+
+            string V(string s) => string.IsNullOrWhiteSpace(s) ? "-" : s.Trim();
+            string body =
+                "Нов акаунт в Scheti.\n\n" +
+                "Потребител: " + V(u.Username) + "\n" +
+                "Имейл: " + V(u.Email) + "\n" +
+                "Име: " + V((req?.FirstName + " " + req?.LastName).Trim()) + "\n" +
+                "Телефон: " + V(req?.Phone) + "\n" +
+                "Фирма: " + V(req?.Company) + "\n" +
+                "ЕИК: " + V(req?.Eik) + "\n" +
+                "Достъп: " + Roles.Label(u.Role) + "\n" +
+                "Дата: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture) + "\n";
+
+            Mailer.Queue(office, "Scheti — нова регистрация: " + u.Username, body, "известие за нова регистрация", u);
         }
 
         public static object Me(UserRecord u)
