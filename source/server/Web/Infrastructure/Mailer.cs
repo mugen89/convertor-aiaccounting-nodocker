@@ -20,6 +20,7 @@ namespace SchetiSalesConvertor.Web.Infrastructure
     //   SCHETI_SMTP_USER / SCHETI_SMTP_PASSWORD   when the server wants a login
     //   SCHETI_SMTP_SECURITY  starttls (default) | none
     //   SCHETI_SMTP_REPLY_TO  where answers go (default: the support address)
+    //   SCHETI_OFFICE_EMAIL   gets a notice of every new registration (empty = none)
     //
     // System.Net.Mail speaks STARTTLS (port 587) but not implicit TLS (port
     // 465) — docs/HANDOFF.md says how to switch to MailKit if the provider
