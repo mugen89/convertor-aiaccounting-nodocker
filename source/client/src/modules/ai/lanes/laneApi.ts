@@ -95,10 +95,12 @@ export interface LaneState {
   foreign?: boolean;
   fileName: string | null;
   quantities: boolean;
-  /** foreign lane: «Валутни операции» picked under «Количествени сметки» (false = «Количество») */
+  /** foreign lane: „Доставчик неколичествен - валута" picked under „Вид Доставчик" (false = „Доставчик - количество") */
   currency?: boolean;
-  /** foreign lane: the payable's marker for «Валутни операции» ("PN") */
+  /** foreign lane: the payable's code for „Доставчик неколичествен - валута" ("PN") */
   marker?: string | null;
+  /** foreign lane: the payable's code for „Доставчик - количество" ("PV") */
+  quantityMarker?: string | null;
   accDate: boolean;
   tested: boolean;
   seq: number;
@@ -207,11 +209,11 @@ export function laneApi(cfg: LaneConfig) {
       fd.append('file', file, file.name);
       return api.post<LaneState>(p('/file'), fd, { busy: 'Качване на файла…' });
     },
-    options: (o: { quantities?: boolean; accDate?: boolean; currency?: boolean; marker?: string }) =>
+    options: (o: { quantities?: boolean; accDate?: boolean; currency?: boolean; marker?: string; quantityMarker?: string }) =>
       api.post<LaneState>(p('/options'), o),
     test: () => api.post<LaneState>(p('/test'), {}, { busy: 'Проверка на файла…' }),
-    convert: (fileName: string, quantities: boolean, marker?: string) =>
-      api.post<{ file?: FileOut; state: LaneState }>(p('/convert'), { fileName, quantities, marker }, { busy: 'Конвертиране…' }),
+    convert: (fileName: string, quantities: boolean, marker?: string, quantityMarker?: string) =>
+      api.post<{ file?: FileOut; state: LaneState }>(p('/convert'), { fileName, quantities, marker, quantityMarker }, { busy: 'Конвертиране…' }),
     split: () => api.post<{ ok?: FileOut; issues?: FileOut; state: LaneState }>(p('/split'), {}, { busy: 'Разделяне на файла…' }),
     subtotal: (confirm: boolean) => api.post<ConfirmReply | { applied?: boolean; state: LaneState }>(p('/subtotal'), { confirm }),
 

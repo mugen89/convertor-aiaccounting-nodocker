@@ -71,12 +71,11 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
 
         private static AiPurchaseLine BuildLine(DataRow row, int sourceRow)
         {
-            return new AiPurchaseLine
+            var line = new AiPurchaseLine
             {
                 SourceRow      = sourceRow,
                 GroupIndex     = AiPurchaseLine.Cell(row, AiPurchaseColumns.GroupIndex),
                 DocCode        = AiPurchaseLine.Cell(row, AiPurchaseColumns.DocCode),
-                DocNumber      = AiPurchaseLine.Cell(row, AiPurchaseColumns.DocNumber),
                 RawDocDate     = AiPurchaseLine.Cell(row, AiPurchaseColumns.DocDate),
                 TaxPeriod      = AiPurchaseLine.Cell(row, AiPurchaseColumns.TaxPeriod),
                 SupplierName   = AiPurchaseLine.Cell(row, AiPurchaseColumns.SupplierName),
@@ -108,6 +107,9 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
                 Comment        = AiPurchaseLine.Cell(row, AiPurchaseColumns.Comment),
                 FolderCode     = AiPurchaseLine.Cell(row, AiPurchaseColumns.FolderCode),
             };
+            // D — Greek letters in Latin (web, 2026-12-03), before the grouping.
+            line.SetDocNumber(AiPurchaseLine.Cell(row, AiPurchaseColumns.DocNumber));
+            return line;
         }
     }
 }

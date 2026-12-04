@@ -143,6 +143,12 @@ namespace SchetiSalesConvertor.AiAccounting.Protocols
         public string[] PokRaw;          // parallel to Layout.PokAmounts
         public string[] ProdRaw;         // parallel to Layout.ProdAmounts
 
+        // Web, 2026-12-03: the two numbers as the file (or an edit) gave them
+        // when they held Greek letters — ProtocolNo / InvoiceNo carry them in
+        // Latin (GreekLetters). Null otherwise.
+        public string ProtocolNoGreek;
+        public string InvoiceNoGreek;
+
         // Excluded rows are neither validated nor written. The review form's
         // „Вкл." checkbox; the way out for a row that should not be a протокол.
         public bool Included = true;

@@ -10,6 +10,213 @@ is still open. Newest entries first. Setup and moving the projects:
 
 ---
 
+## 2026-12-04 — This package brought up to date (`main`): the three changes below
+
+- **`source/`** — the changes of 2026-11-30 (ПОКУПКИ.TXT in „Сравнение на дневници“), 2026-12-03 („Вид
+  Доставчик“ in Чуждестранни разходи) and 2026-12-03 (2) (Greek letters in a document № → Latin, the AI lanes):
+  43 files, 5 of them new, each as it runs on the office installation. The e-mail notice of new registrations
+  (2026-12-02, `SCHETI_OFFICE_EMAIL`) stays as it is — none of the three touches its files. Still .NET 9, as
+  this branch was; the three add no URL and nothing newer than C# 12, so the same files suit the .NET 8 build
+  with the sub-path (`ai-acc-version`) too.
+- **`app/`** rebuilt from this `source/` (the Docker build's `/app`, as README §9): `Scheti.Web.dll` / `.pdb`,
+  `wwwroot/index.html` and the page bundles change; every other file is byte-identical to the 2026-11-18 build.
+  The build now has the e-mail notice of 2026-12-02 too (it was in `source/` only).
+- **`docs/`** — `APP_README.md`, `DIARY_COMPARE.md` and this log, cleaned as before (no client names).
+- **Verified** on that very build, run beside the office installation on its database (Production on 8118,
+  a Development copy on 8119): `ai-flows` **118/118**, `diary-flows` **84/84**, `site-flows` **30/30**; byte
+  identity with the desktop — `compare-ai` **118/118**, `compare-sales` (18), `compare-purchases` (8),
+  `compare-protocols` (5), `compare-foreign`, `compare-aiprot-micro` (12) all identical; in the browser
+  `ui-check/greek-numbers.mjs` **24/24**, `foreign-currency.mjs` **46/46**, `diary-compare.mjs` **54/54**,
+  `site.mjs` **40/40**, `ai.mjs` no errors. (The tests live in the development repository, not here.)
+- **For `ai-acc-version`** (the live server: .NET 8, the sub-path): a trial merge of this `main` into it, made
+  locally and not pushed — one conflict, in this log (both sides add entries at the top: keep both, the four
+  entries of `main` above „2026-11-27 — .NET 8“); the code merges by itself (`AiProtocolsPage.tsx`, changed on
+  both sides, keeps `withBase` and gets the Greek marking). The merge builds with the .NET 8 SDK and passes the
+  same checks on ASP.NET Core 8.0.34 with the same numbers, byte identity included, and `ai-flows` **118/118**
+  through the sub-path (`SCHETI_BASE_PATH=/app/convertor`).
+
+---
+
+## 2026-12-03 (2) — Гръцки букви в № на документа → латински (the AI lanes; OUTPUT CHANGE for such files)
+
+**Asked for:** documents with Greek letters in their number (invoices of Greek suppliers) — the program could not
+write them. The letters are replaced by a fixed table (the keys of the Greek keyboard, below); the interface says so
+once for the whole file, not per document, and marks the changed fields. Only the document numbers — their letters
+are what tells such numbers apart; names stay as they are.
+
+**Why:** the import file is Windows-1251, which has no Greek. The web (.NET 9, `Formats.Cp1251`) and the desktop
+(.NET Framework, best-fit fallback — checked) both write every Greek letter as `?` (0x3F): „ΤΔΑ 100“ and „ΤΠΥ 100“
+became „??? 100“ twice — two documents with one number.
+
+```
+Α→A  Β→B  Γ→G  Δ→D  Ε→E  Ζ→Z  Η→H  Θ→U  Ι→I  Κ→K  Λ→L  Μ→M
+Ν→N  Ξ→J  Ο→O  Π→P  Ρ→R  Σ→S  ς→S  Τ→T  Υ→Y  Φ→F  Χ→X  Ψ→C  Ω→V      (lower case → the same upper case Latin)
+```
+
+| # | Change | Where |
+|---|--------|-------|
+| 1 | **The table** (`GreekLetters.ToLatin`): the table; a lower-case letter → the upper-case Latin one; **not in the table:** an accented letter → its letter (Ά→A, ΐ→I, ΰ→Y, ώ→V), the letter variants (ϐ ϑ ϒ ϕ ϖ ϰ ϱ ϲ ϵ) and the polytonic block (U+1F00–1FFF, by its decomposition) → their letter, a combining accent after a replaced letter dropped. Everything else (Latin, Cyrillic, digits, signs) as it is. | `server/Domain/AiAccounting/GreekLetters.cs` (new) |
+| 2 | **Where:** the document № (col D) of Приходи, Разходи and Чуждестранни разходи — as each line is read, so BEFORE the grouping into documents, the duplicate check (вид + № + ЕИК) and the validation: „ΤΔΑ 100“ / „ΤΠΥ 100“ stay two documents (TDA 100 / TPY 100). Протоколи: the protocol № (col E; Π360 → P360 → `P0000000360`) and the invoice № (the STTV comment „ф. …“). The same for a number typed in an editor (`SetRawCell`, the review's `SetRaw`). Names (supplier, article …) are left as they are (the purchases samples have Greek in col R „Артикул“: written as before). | `AiPurchaseLine` / `AiPurchaseDocument` / `AiPurchaseParser`, `AiForeignPurchaseParser`, `AiAccountingLine` / `AiAccountingDocument` / `AiAccountingRowMapper`, `AiProtocolModel` / `AiProtocolParser` |
+| 3 | **The one message:** one line in the check's result for the whole file — „Гръцки букви в № на документа: 2 документа — заменени с латински (напр. ΤΔΑ 100 → TDA 100), защото файлът за импорт (Windows-1251) не може да ги съдържа. В таблицата номерата са оцветени в синьо.“ (Протоколи: „… в № на фактура / протокол: N реда … В «Преглед / Поправи» …“). Counted at every check, so it follows the edits. | `AiLaneText.GreekNumbers`, the lanes' `BuildSummary` |
+| 4 | **The colour:** the № cell in soft blue (`--info-soft`) with a blue bar on its left edge (as the amber bar of a tax-period cell) — the documents grid, the fix editor (documents and the lines' [D]), the names editor, the protocols page's grid and its review; the tooltip gives both forms („Гръцките букви са заменени с латински: ΤΔΑ 100 → TDA 100“); the editor's legend „гръцки букви → латински“. A red (missing) cell stays red. The server sends `cellTint[key] = 'greek'` and the original in `x.greek[key]`. | `AiGrid.MarkGreek`; `client/src/modules/ai/greek.ts`, `greek.css` (new), `DataGrid` (new prop `cellTitle`), `LanePage`, `FixEditor`, `OpsEditor`, `AiProtocolsPage`, `ReviewDialog`, `lanes.css` |
+| 5 | **Typed in an editor:** the status bar says „Гръцките букви в № на документа са заменени с латински: ΣΤ 7 → ST 7.“; in the protocols review the row's details: „ℹ № на фактурата: гръцките букви са заменени с латински — X → Y.“ The same number typed again keeps the mark; a Latin number clears it. | the lanes' `Cells`, `AiProtocolsReview` |
+| 6 | **Help:** FAQ „Номерът на документа е с гръцки букви. Какво става с него?“ (with the table); „Дава ли уеб версията същия файл като desktop програмата?“ said „Единствената разлика е кодът на вида документ“ — not true since 2026-11-16 either (the foreign lane's code and currency amount): now „Разлики има само там, където уеб версията прави повече: …“ with the three; a tip in each of the four guides; the README. | `client/src/site/faq.ts`, `guides.ts`, `README.md` |
+| 7 | **Tests:** `ai-flows.mjs` +23 (**118** checks) on four fixtures = the repository's samples with Greek numbers: `tools/fixtures/greek-sales.xlsx` (two numbers in Greek, one in lower case), `greek-purchases.xlsx` (ΤΔΑ 100 / ΤΠΥ 100), `greek-foreign.xlsx` (ΤΔΑ Α 0012, Τιμολόγιο 55 → TIMOLOGIO 55), `greek-protocols.xlsx` (invoice ΤΔΑ Α 0012, protocol Π360); `ui-check/greek-numbers.mjs` (**24**: the one line, only those cells blue and with the bar, the tooltip, both editor grids, the legend, the dark theme — readable, typing in the editor, the protocols page and review). | `tools/` |
+
+**Not included:** the Excel / TXT converters (Продажби, Покупки, Протоколи, Чуждестранни Документи — their files come
+from the clients' own programs) — the same could go there if wanted; „Microinvest Разходи“ (writes .xls, not
+Windows-1251, and stays as it is until the spin-off).
+
+**Output:** a file without Greek letters in a № gives the same bytes as before (the gates below). A file with them
+now differs from the desktop's: Latin where the desktop wrote `?`.
+
+**Open:**
+
+1. The accented letters and variants (not in the table) → their letter (ώ → V, ΐ → I …).
+2. The Excel / TXT converters: add the same?
+3. A test import of a file with a Greek №.
+
+**Verified** on a side container (`scheti-web:next` on 8118, a Development copy on 8119, the same database) — the
+image that was deployed: `ai-flows` **118/118**; `site-flows` **30/30**; byte identity — `compare-ai` **118/118**,
+`compare-sales` (18), `compare-purchases` (8), `compare-protocols` (5), `compare-foreign`, `compare-aiprot-micro`
+(12) all identical (the samples have no Greek in a №); `ui-check/greek-numbers.mjs` **24/24**,
+`foreign-currency.mjs` **46/46**, `site.mjs` **40/40**, `ai.mjs` no browser errors; the table on its own (net8.0,
+C# 12): all 69 letters and the edge cases. Found on the way: the soft blue alone was too pale (the legend's swatch
+looked empty) → the bar; in the dark themes the text on a tinted cell is near-black (`--grid-tinted-text`, made for
+the users' bright diary colours), unreadable on the dark blue → the theme's text on the Greek cells. **Seen, not
+changed:** in the dark themes the red rows of problem documents (`--danger-soft`) have the same near-black text and
+are hard to read (as before this change). `ui-check/aiprot-micro.mjs` still uses the protocols page's old `.ail-*`
+elements (open, below).
+
+**Deploy:** the office installation (8108) at 17:34 — the tested image itself; the previous one kept for a
+rollback. 8108 was idle (for 90 minutes no request but an open tab's bell). After: healthy, 0 restarts, no errors
+logged; on 8108 `ai-flows` **118/118**, `ui-check/greek-numbers.mjs` **24/24**, `foreign-currency.mjs` **46/46**.
+
+**In this package** since 2026-12-04 (`main`).
+
+---
+
+## 2026-12-03 — Чуждестранни разходи: „Вид Доставчик“ — the accountants' names, a code for each choice, the ⓘ list of codes (OUTPUT CHANGE)
+
+**Asked for** (the accountants): in AI Accounting → Чуждестранни разходи, «Количествени сметки» becomes
+**„Вид Доставчик“**, «Количество» → **„Доставчик - количество (PV)“** (it reads the quantity column) and
+«Валутни операции» → **„Доставчик неколичествен - валута (PN)“** (it reads the original currency); the code in the
+file changes with the choice, the first choice gets a code box too, a small ⓘ lists every code, and hovering a code
+shows what it means. The meanings: the „Дефиниране на подсметка“ table (below). Each choice keeps what it does and
+gets the new name and code (by position).
+
+| # | Change | Where |
+|---|--------|-------|
+| 1 | **Names:** „Вид Доставчик“ (main check) with „Доставчик - количество (PV)“ (default) / „Доставчик неколичествен - валута (PN)“; their hints say which column each reads (кол. T / the original currency, Σ кол. Z). The sales and ordinary purchases lanes keep „Количествени сметки“ | `client/src/modules/ai/lanes/LanePage.tsx` |
+| 2 | **File (OUTPUT CHANGE):** „Доставчик - количество“ writes its code on the payable of **every** document — **PV** by default, where it was PN. „Доставчик неколичествен - валута“ unchanged (its code, PN by default, on the currency documents; EUR documents PN, empty slot); „Вид Доставчик“ off unchanged (PN, no quantities). Engine: `PurchaseEmitOptions.CreditMarker` (blank = PN), so every other caller — the licensed modules, the ordinary AI lane, `/dev/generate` — writes PN as before | `server/Domain/Purchases/{IPurchaseEmitDocument.cs,PurchaseFileEmitter.cs}` (`MarkerOrPn`), `server/Domain/AiAccounting/Purchases/AiPurchaseOutput.cs` (5-argument `Generate`; the 2-/4-argument overloads pass no code) |
+| 3 | **The codes:** one box per choice, under the picked one; two characters, upper case, spaces and `\|` dropped (a paste cleaned before the 2-character limit); kept for the tab (a new file keeps them, leaving the page resets them to PV / PN); changing one does not re-lock Провери. At «Конвертирай» an empty code, or one not in the list (A or P + a letter A–Z, `*A`, `*B`), is refused naming the choice: „Кодът „XY“ при „Доставчик - количество“ не е от списъка „Дефиниране на подсметка“ (ⓘ до „Вид Доставчик“) — например PV.“ | `server/Web/AiPurchases/AiPurchasesLane.cs` (`QuantityCodeOn`, `IsKnownCode`, `RequireCode`, `CleanMarker` upper-cases), `server/Web/AiCommon/AiLaneSupport.cs` (`QuantityMarker`, `DefaultQuantityMarker` = PV, `QuantityMarker` on both requests), `client/src/modules/ai/lanes/laneApi.ts` |
+| 4 | **The ⓘ** beside „Вид Доставчик“: hover opens it, a click keeps it open, Escape or a click elsewhere closes it; a page-level (portal) list of every code — 26 rows „AV · PV“ with Сметка / Вид / Метод / Период за преоценка, then `*A` / `*B` — with the code in effect marked (the picked choice's box; PN with „Вид Доставчик“ off). **The box's hover:** „PV — Пасивна, количествена, партидна, период за преоценка: към дата“; an empty or unknown code says so, and the box is tinted | `client/src/modules/ai/lanes/AccountCodes.tsx` (new), `LanePage.tsx`, `lanes.css` |
+| 5 | **Texts:** the gate, the re-lock status („Изборът при „Вид Доставчик“ е променен. Натиснете «Провери» отново.“), the summary, the callout, the main hint („…, а Кт сметката е с код PN“); help — the foreign guide's step, two tips and a problem entry on the code; README | `server/Web/AiCommon/AiLaneSupport.cs`, `AiPurchasesLane.cs`, `client/src/site/guides.ts`, `README.md` |
+| 6 | **Tests:** `ai-flows.mjs` (the PV default on all 16 payables, typed / `*B` / refused codes — empty, XY, P1, *C, PVX — the main switch off without a code check, the codes per choice, reset to PV / PN; 95 checks); `ui-check/foreign-currency.mjs` rewritten (46 checks: names, the ⓘ in every state, the box's hover, typing and pasting, the refusal, the files, narrow, dark, leaving and reload); `compare-ai.mjs` sends PN on the foreign lane's «Конвертирай» — the desktop's file, so the comparison stays like for like | `tools/` |
+
+„Дефиниране на подсметка“ as the accountants gave it — first character: A активна, P пасивна, `*` активно-пасивна;
+the second letter means the same after A and P:
+
+```
+2nd letter      сметка          вид        метод        период за преоценка
+A               стойностна      крайна
+B C D           количествена    крайна     без метод    няма / към дата / годишно
+E F G           количествена    крайна     СПЦ          няма / към дата / годишно
+H I J           количествена    крайна     валута       няма / към дата / годишно
+K L M           количествена    крайна     FIFO         няма / към дата / годишно
+N               стойностна      партидна
+O P Q … X Y Z   количествена    партидна   (not given)  няма / към дата / годишно, in threes
+*A / *B         активно-пасивна, стойностна, крайна / партидна
+```
+
+Row 2 of a document of the foreign sample:
+
+```
+before (= the desktop)          7|1|602|D602|2||24,91|1|K4011|PN|$|24,91||
+„Доставчик - количество“        7|1|602|D602|2||24,91|1|K4011|PV|$|24,91||
+„… неколичествен - валута“      7|1|602|D602|2||24,91||K4011|PN|$|24,91|29|     (unchanged)
+```
+
+**Open (to confirm with the accountants):**
+
+1. The names are written with a spaced hyphen („Доставчик - количество (PV)“); the mail had „Доставчик
+   -количество“ / „Доставчик- количество“.
+2. The партидна codes O–Z come without a method, so O / R / U / X read alike (and P / S / V / Y, Q / T / W / Z).
+   By the крайна pattern they would be без метод / СПЦ / валута / FIFO — left blank until confirmed.
+3. A code outside the list is refused. If Счетоводство Плюс takes others, relax `IsKnownCode` (server) and
+   `isKnownCode` (client) together.
+4. Under „Доставчик неколичествен - валута“ EUR documents keep PN whatever code is typed (as since
+   2026-11-16 (2)).
+5. A test import with PV.
+
+**Verified** on a side container (`scheti-web:next` on 8118, a Development copy on 8119, the same database)
+before the swap: `ai-flows` **95/95**; `ui-check/foreign-currency.mjs` **46/46** (`shots/fx-*.png`; its one
+expected 400 — the refusal it asks for — is the only one allowed); `ui-check/ai.mjs` no browser errors (the sales
+and ordinary lanes share the launcher); byte identity — `compare-ai` **118/118** (with PN sent, see 6),
+`compare-sales`, `compare-purchases` (8), `compare-protocols`, `compare-foreign` all identical. Found on the way:
+a code pasted with a space or `|` lost its second letter to the 2-character limit — the box cleans a paste first.
+
+**Deploy:** the office installation (8108) at 16:01 — the tested image itself; the previous one kept for a
+rollback. 8108 was idle (no traffic over two minutes before the swap). After: healthy, 0 restarts, no errors logged;
+on 8108 `ai-flows` **95/95**, `ui-check/foreign-currency.mjs` **46/46**, `ui-check/ai.mjs` no browser errors.
+
+**In this package** since 2026-12-04 (`main`).
+
+---
+
+## 2026-11-30 — „Сравнение на дневници": ПОКУПКИ.TXT (NAP's file format) in the accounting field
+
+**Asked for:** a new format for the diary comparison — NAP's purchase-diary file (`pokupki*.txt`), working together
+with the other formats (the Счетоводство+ CSV): for a client taken over during the year the first months come from
+another program in this format and the rest from Счетоводство+, and all of them are compared against NAP's report to
+see the issues. Tried on the office installation after the deploy: works as intended.
+
+- **The format** is NAP's own file of the purchase diary, `ПОКУПКИ.TXT` (POKUPKI.TXT) — what every accounting
+  program writes for the VAT return: fixed width, 274 characters a line, Windows-1251, one document a line
+  (the company's ИН, period ГГГГММ, branch, №, type code, number, date, the counterparty's ИН / name (50) /
+  goods (30), кол. 9 – 15, the чл. 163а / 167а code = кол. 8а). The layout: `DIARY_COMPARE.md`.
+- **New reader** `Domain/DiaryCompare/Parsing/NapPurchasesTxtParser.cs` (registered after the three others),
+  an accounting-side format: recognised by content; the type code written as NAP's report writes it
+  („01 - Фактура“), so the types read alike across the formats; the period from each row; a line cut short
+  is warned about and skipped; lines without trailing spaces, LF ends, a Ctrl+Z end mark are fine;
+  **ПРОДАЖБИ.TXT** (same first fields, more amounts) is recognised and refused as a sales diary. Its records
+  join the Счетоводство+ ones — a side's files are one diary, so 01 – 04 from the TXT and 05 – 09 from the CSV
+  compare together; a month in two files and a document booked by both programs are flagged as before.
+- **The company check by ИН:** the file has no company name. `ImportResult.CompanyId` (new) — NAP's report
+  now keeps its „Булстат:“, ПОКУПКИ.TXT its field 1 — and `ImportDiagnostics.CheckOverlaps` compares them
+  („BG123456789“ = „123456789“): another company → „Файловете са на различни фирми: ЕИК … (…); ЕИК … (…)“.
+  The file's tooltip and the import log name such a file's company „ИН по ЗДДС BG…“.
+- **Names cut at 50:** `DiaryRecord.NameCut` (the name fills its field) + `DiffEngine.SameName` — a full name
+  that begins with the cut one is the same name. Only ПОКУПКИ.TXT records are marked; the other formats
+  compare names exactly as before.
+- **Texts:** the „not a diary“ message, the legend's first line, the start screen's step 2, field 2's tooltip,
+  the help („Файловете“: ПОКУПКИ.TXT and a client taken over mid-year; the FAQ on different companies), the
+  public guide („Сравнение на дневници“: input, step 2, a tip), README.
+- **Client C's set** (report 1311; ПОКУПКИ.TXT 03.2026 436 + 04.2026 530; CSV 05 – 09.2026 3043): one company,
+  common period 03 – 09.2026; 603 match, 110 „Само период“, 51 differ, 15 probable, 275 only in NAP, 3220 only
+  in the books — nearly all self-charge protocols of foreign suppliers: **with „Не се очакват в НАП“ on,
+  3158 are set apart and 404 remain to review.** From the former program's months: 8 invoices of 3 suppliers
+  booked under another ИН than declared, a number with a wrong digit, a credit note with another date.
+- **Verified** on a side container (`scheti-web:next`, 8118, the same database) before the swap:
+  `diary-flows` **84/84** (68 unchanged + 16 for this set, from client C's files when
+  present; synthetic ПРОДАЖБИ.TXT / another company / cut lines built in memory), `ui-check/diary-compare`
+  **54/54** (new: the set through the file chooser, `shots/dc-13-takeover.png`), `compare-sales`, `-purchases`
+  (8), `-protocols`, `-foreign` **byte-identical**, `site-flows` 30/30, `ai-flows` 82/82; and a scratch harness
+  over the engine's sources (edge cases, the cut-name rule, no other .txt taken for ПОКУПКИ.TXT). Not run:
+  `auth-flows` / `service-flows` (they change the admin's settings and news on the shared database).
+  `diary-flows` runs **without** `auth-preload.mjs` (it has its own accounts; with it the „visitor“ is signed
+  in); `ai-flows` needs it.
+- **Deploy:** the office installation (8108) at 12:05 — the tested image itself; the previous one kept for a
+  rollback. 8108 was idle. After: healthy, 0 restarts, no errors logged; on 8108 `diary-flows` **84/84** and
+  `site-flows` 30/30.
+- **Open:** client C's ПОКУПКИ.TXT for 01 and 02.2026 (expected; they join as they are — the counts in
+  `diary-flows` are pinned to the three files by name); whether the tool should suggest „Не се очакват в НАП“
+  when the books hold many self-charge protocols; a ПОКУПКИ.TXT on the НАП side (what was filed, against the
+  books) works only as a diary, not as a declaration — not asked for.
+- **In this package** since 2026-12-04 (`main`).
+
+---
+
 ## 2026-11-18 (3) — Live on 8108; `SCHETI_PROXY`; two handoff packages (Docker / without Docker)
 
 **Goal:** run the current version on the office installation (8108), and prepare two

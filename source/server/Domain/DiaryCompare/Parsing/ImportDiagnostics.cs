@@ -70,6 +70,20 @@ public static class ImportDiagnostics
             messages.Add(new CrossFileMessage(list[0].Side, MessageLevel.Warning, "Файловете са на различни фирми: " + details + "."));
         }
 
+        // Web edition (2026-11-30): ПОКУПКИ.TXT names the company only by its ИН по ЗДДС – compared with the ЕИК of NAP's
+        // report („BG123456789“ = „123456789“) and with the other such files.
+        var ids = list
+            .Select(i => (Import: i, Key: CompanyIdKey(i.CompanyId)))
+            .Where(x => x.Key.Length > 0)
+            .GroupBy(x => x.Key)
+            .ToList();
+        if (ids.Count > 1)
+        {
+            var details = string.Join("; ", ids.Select(g =>
+                $"ЕИК {g.Key} ({string.Join(", ", g.Select(x => $"{Fmt.SideShort(x.Import.Side)}: {x.Import.FileName}"))})"));
+            messages.Add(new CrossFileMessage(ids[0].First().Import.Side, MessageLevel.Warning, "Файловете са на различни фирми: " + details + "."));
+        }
+
         foreach (var side in list.GroupBy(i => i.Side))
         {
             // Keyed by the import itself (not the file name): two different exports may share a name.
@@ -98,4 +112,11 @@ public static class ImportDiagnostics
     /// </summary>
     internal static string CompanyKey(string? name) =>
         string.Join(' ', Keys.Text(name).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !LegalForms.Contains(w)));
+
+    /// <summary>Web edition (2026-11-30): the company's ЕИК without „BG“ – „BG123456789“ and „123456789“ are one company.</summary>
+    internal static string CompanyIdKey(string? id)
+    {
+        var key = CounterpartyIds.Normalize(id);
+        return key.Kind == CounterpartyIdKind.Empty ? "" : key.Key;
+    }
 }

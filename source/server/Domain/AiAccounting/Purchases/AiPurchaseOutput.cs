@@ -33,25 +33,43 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
 
         public static string Generate(AiPurchaseBatch batch, bool includeQuantities)
         {
-            return Generate(batch, includeQuantities, false, null);
+            return Generate(batch, includeQuantities, false, null, null);
         }
 
-        // „Валутни операции" — the second choice under «Количествени сметки» on
-        // the foreign export (2026-11-16). The quantity slots then carry currency
-        // amounts instead of quantities: Σ col Z on the payable of every document
-        // that is not in EUR, under `currencyMarker` ("PN" when blank), and
-        // nothing on the expense debits. With «Количествени сметки» off nothing
-        // is written in any slot, as before. Ignored on the ordinary export.
         public static string Generate(AiPurchaseBatch batch, bool includeQuantities,
                                       bool currencyOperations, string currencyMarker)
         {
-            bool currency = includeQuantities && currencyOperations
-                            && batch != null && batch.ForeignLayout;
+            return Generate(batch, includeQuantities, currencyOperations, currencyMarker, null);
+        }
+
+        // „Вид Доставчик" on the foreign export (until 2026-12-03 «Количествени
+        // сметки» with «Количество» / «Валутни операции») — two choices for
+        // what the quantity slots carry and which code the payable gets:
+        //
+        //   „Доставчик - количество (PV)" (currencyOperations false): the
+        //     quantities (col T) on the expense debits, as on every lane, and
+        //     `quantityMarker` on the payable of every document ("PN" when
+        //     null — what the 2-/4-argument overloads pass, so the desktop
+        //     parity check still compares like for like);
+        //   „Доставчик неколичествен - валута (PN)" (currencyOperations true):
+        //     Σ col Z on the payable of every document that is not in EUR,
+        //     under `currencyMarker` ("PN" when blank), nothing on the expense
+        //     debits; EUR documents keep "PN" and an empty slot.
+        //
+        // With the main switch off nothing is written in any slot and every
+        // payable gets "PN", as before. Both are ignored on the ordinary export.
+        public static string Generate(AiPurchaseBatch batch, bool includeQuantities,
+                                      bool currencyOperations, string currencyMarker,
+                                      string quantityMarker)
+        {
+            bool foreign = batch != null && batch.ForeignLayout;
+            bool currency = includeQuantities && currencyOperations && foreign;
             var options = new PurchaseEmitOptions
             {
                 IncludeQuantities = includeQuantities && !currency,
                 CurrencyOperations = currency,
                 CurrencyCreditMarker = currencyMarker,
+                CreditMarker = foreign && includeQuantities && !currency ? quantityMarker : null,
                 AccountingDateEqualsDocDate = batch != null && batch.AccountingDateEqualsDocDate,
                 // Historically a compile-time const `EqualizeRow2Enabled = true`
                 // in this file. Kept true; the licensed module exposes it as a

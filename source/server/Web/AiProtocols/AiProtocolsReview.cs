@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using SchetiSalesConvertor.AiAccounting;
 using SchetiSalesConvertor.AiAccounting.Protocols;
+using SchetiSalesConvertor.Web.AiCommon;
 using SchetiSalesConvertor.Web.Grid;
 using SchetiSalesConvertor.Web.Infrastructure;
 
@@ -221,6 +222,13 @@ namespace SchetiSalesConvertor.Web.AiProtocols
                     { "clean", r.Included && !r.HasIssues && !r.HasWarnings },
                     { "details", Details(r, s) },
                 };
+                // Web, 2026-12-03: a number whose Greek letters were put in Latin
+                // — blue unless the cell shows a problem (excluded rows: no colours).
+                if (r.Included)
+                {
+                    AiGrid.MarkGreek(dto, AiProtocolField.ProtocolNo, r.ProtocolNoGreek);
+                    AiGrid.MarkGreek(dto, AiProtocolField.InvoiceNo, r.InvoiceNoGreek);
+                }
                 list.Add(dto);
             }
             ws.Rows.Retain(live);
@@ -285,6 +293,12 @@ namespace SchetiSalesConvertor.Web.AiProtocols
             foreach (var t in r.Warnings) lines.Add("⚠ " + t);
             if (r.Included && r.Issues.Count == 0 && r.Warnings.Count == 0) lines.Add("✔ Няма открити проблеми.");
             if (r.Pok9Grossed) lines.Add("ℹ к.9 = основа + ДДС (правило за без право на ДК).");
+            if (r.ProtocolNoGreek != null)
+                lines.Add("ℹ № на протокола: гръцките букви са заменени с латински — "
+                    + AiAccParse.Norm(r.ProtocolNoGreek) + " → " + AiAccParse.Norm(r.ProtocolNo) + ".");
+            if (r.InvoiceNoGreek != null)
+                lines.Add("ℹ № на фактурата: гръцките букви са заменени с латински — "
+                    + AiAccParse.Norm(r.InvoiceNoGreek) + " → " + AiAccParse.Norm(r.InvoiceNo) + ".");
             return lines;
         }
 
@@ -317,9 +331,9 @@ namespace SchetiSalesConvertor.Web.AiProtocols
             v = v == null ? null : v.Replace("|", "").Trim();
             switch (key)
             {
-                case AiProtocolField.ProtocolNo: r.ProtocolNo = v; return true;
+                case AiProtocolField.ProtocolNo: SetNumber(ref r.ProtocolNo, ref r.ProtocolNoGreek, v); return true;
                 case AiProtocolField.ProtocolDate: r.RawProtocolDate = v; return true;
-                case AiProtocolField.InvoiceNo: r.InvoiceNo = v; return true;
+                case AiProtocolField.InvoiceNo: SetNumber(ref r.InvoiceNo, ref r.InvoiceNoGreek, v); return true;
                 case AiProtocolField.InvoiceDate: r.RawInvoiceDate = v; return true;
                 case AiProtocolField.Name: r.Name = v; return true;
                 case AiProtocolField.Vat: r.Vat = v; return true;
@@ -334,6 +348,18 @@ namespace SchetiSalesConvertor.Web.AiProtocols
             if (TryIndex(key, "Pok:", out i) && i < r.PokRaw.Length) { r.PokRaw[i] = v; return true; }
             if (TryIndex(key, "Prod:", out i) && i < r.ProdRaw.Length) { r.ProdRaw[i] = v; return true; }
             return false;
+        }
+
+        // A number typed or pasted in the review: Greek letters in Latin, the
+        // value as given kept for the tint (web, 2026-12-03). The same number
+        // written again keeps how it came.
+        private static void SetNumber(ref string number, ref string greek, string v)
+        {
+            string original;
+            string latin = GreekLetters.ToLatin(v, out original);
+            if (original == null && string.Equals(latin, number, StringComparison.Ordinal)) return;
+            number = latin;
+            greek = original;
         }
 
         private static bool TryIndex(string key, string prefix, out int i)

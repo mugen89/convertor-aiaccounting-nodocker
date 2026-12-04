@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Eraser, Search } from 'lucide-react';
 import { DataGrid, type SelectionInfo } from '@/components/grid/DataGrid';
 import type { GridColumn, GridRow } from '@/components/grid/types';
 import { useGridView } from '@/modules/shared/useGrid';
+import { GREEK_TINT, greekClass, greekTitle, isGreekCell } from '../greek';
 import { PositionsDialog } from './PositionsDialog';
 import { autoWidths, type LaneApi, type LaneConfig, type LaneState, type OpsData, type PositionsData } from './laneApi';
 
@@ -25,7 +26,10 @@ export function OpsEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
   const gv = useGridView(rows, columns);
   const widths = useMemo(() => autoWidths(columns, rows, 360), [columns, rows]);
   const widthFor = useCallback((c: GridColumn) => widths[c.key], [widths]);
-  const changedTint = useCallback((row: GridRow) => (row.x?.changed ? 'var(--warn-soft)' : undefined), []);
+  const changedTint = useCallback(
+    (row: GridRow, col: GridColumn) => (isGreekCell(row, col) ? GREEK_TINT : row.x?.changed ? 'var(--warn-soft)' : undefined),
+    [],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -151,6 +155,8 @@ export function OpsEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
           readOnly
           rowSelect
           cellBackground={changedTint}
+          cellExtraClass={greekClass}
+          cellTitle={greekTitle}
           onSelectionChange={onSelection}
           onRowDoubleClick={(r) => void openPositions(r)}
           storageKey={cfg.storage + '.ops'}

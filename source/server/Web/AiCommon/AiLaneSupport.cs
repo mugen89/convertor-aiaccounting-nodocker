@@ -24,9 +24,11 @@ namespace SchetiSalesConvertor.Web.AiCommon
     {
         public bool? Quantities { get; set; }
         public bool? AccDate { get; set; }
-        // „Чуждестранни разходи" only (AiLaneSession.CurrencyMode / CurrencyMarker).
+        // „Чуждестранни разходи" only (AiLaneSession.CurrencyMode / CurrencyMarker /
+        // QuantityMarker).
         public bool? Currency { get; set; }
         public string Marker { get; set; }
+        public string QuantityMarker { get; set; }
     }
 
     public sealed class AiConvertRequest
@@ -34,6 +36,7 @@ namespace SchetiSalesConvertor.Web.AiCommon
         public string FileName { get; set; }
         public bool? Quantities { get; set; }
         public string Marker { get; set; }
+        public string QuantityMarker { get; set; }
     }
 
     public sealed class AiConfirmRequest
@@ -102,15 +105,24 @@ namespace SchetiSalesConvertor.Web.AiCommon
         public bool AccDate;                 // chkAccDate (designer: Unchecked)
         public int Seq;                      // bumps on every fresh parse, so a stale editor can't write into a new batch
 
-        // „Счетоводство Плюс - Чуждестранни разходи" only (web, 2026-11-16) — the
-        // two choices under «Количествени сметки»: false = «Количество» (the
-        // quantities, as on every lane), true = «Валутни операции» (the amounts
-        // in the invoice currency, with CurrencyMarker on the payable). Back to
-        // «Количество» with every new file: booking in a currency is always
-        // switched on by hand. The marker the user typed is kept for the tab.
+        // „Счетоводство Плюс - Чуждестранни разходи" only (web, 2026-11-16;
+        // renamed 2026-12-03) — the two choices under „Вид Доставчик" (formerly
+        // «Количествени сметки»), each with the payable's code („Дефиниране на
+        // подсметка"):
+        //   false = „Доставчик - количество (PV)" (formerly «Количество»): the
+        //           quantities (col T), as on every lane, and QuantityMarker on
+        //           the payable of every document;
+        //   true  = „Доставчик неколичествен - валута (PN)" (formerly «Валутни
+        //           операции»): the amounts in the invoice currency (col Z), with
+        //           CurrencyMarker on the payable.
+        // Back to the first with every new file: booking in a currency is
+        // always switched on by hand. The codes the user typed are kept for the
+        // tab (the page resets the tab when it is left).
         public bool CurrencyMode;
         public string CurrencyMarker = DefaultCurrencyMarker;
         public const string DefaultCurrencyMarker = "PN";
+        public string QuantityMarker = DefaultQuantityMarker;
+        public const string DefaultQuantityMarker = "PV";
 
         // Picking a file (btnBrowse_Click): the cached parse is invalid and every
         // action below Провери locks again.
@@ -145,11 +157,27 @@ namespace SchetiSalesConvertor.Web.AiCommon
         public const string FileChosen = "Файл избран. Натиснете «Провери».";
         public const string TestFailed = "Проверката не успя.";
         public const string AccDateChanged = "Настройката за счетоводната дата е променена. Натиснете «Провери» отново.";
-        public const string CurrencyChanged = "Изборът „Количество“ / „Валутни операции“ е променен. Натиснете «Провери» отново.";
+        public const string CurrencyChanged = "Изборът при „Вид Доставчик“ е променен. Натиснете «Провери» отново.";
         public const string ChooseFile = "Първо изберете валиден файл.";
         public const string EditHint = "✎ редактирайте в клетка · Ctrl+V в маркирани клетки · двоен десен бутон = попълни колоната";
         public const string StaleBatch = "Файлът е презареден след отварянето на този прозорец. Затворете го и го отворете отново.";
         public const string NotTested = "Първо натиснете «Провери».";
+
+        // Web, 2026-12-03 — numbers that came with Greek letters (GreekLetters):
+        // one line in the check's result for the whole file, not one per document.
+        public static string GreekNumbers(string what, int count, string one, string many,
+                                          string original, string latin, string where)
+        {
+            return "Гръцки букви в " + what + ": " + count + " " + (count == 1 ? one : many)
+                 + " — заменени с латински (напр. " + original + " → " + latin + "), защото файлът за импорт "
+                 + "(Windows-1251) не може да ги съдържа. " + where + " номерата са оцветени в синьо.";
+        }
+
+        // ...and after an edit that typed or pasted them.
+        public static string GreekEdited(string original, string latin)
+        {
+            return "Гръцките букви в № на документа са заменени с латински: " + original + " → " + latin + ".";
+        }
     }
 
     // ----- grid DTO helpers -----
@@ -195,6 +223,23 @@ namespace SchetiSalesConvertor.Web.AiCommon
                 sb.Append(s.ToLowerInvariant()).Append('\u0001');
             }
             return sb.ToString();
+        }
+
+        // Web, 2026-12-03: a number whose Greek letters were put in Latin
+        // (GreekLetters) — the value as the file had it, for the cell's tooltip,
+        // and the blue tint unless the cell already carries one (a problem's
+        // colour comes first).
+        public static void MarkGreek(GridRowDto row, string key, string original)
+        {
+            if (original == null) return;
+            if (row.X == null) row.X = new Dictionary<string, object>();
+            var map = row.X.TryGetValue("greek", out var m) ? m as Dictionary<string, string> : null;
+            if (map == null) row.X["greek"] = map = new Dictionary<string, string>();
+            map[key] = original;
+
+            if (row.Inv != null && row.Inv.Contains(key)) return;
+            if (row.CellTint == null) row.CellTint = new Dictionary<string, string>();
+            if (!row.CellTint.ContainsKey(key)) row.CellTint[key] = "greek";
         }
 
         public static double? Num(decimal? d)

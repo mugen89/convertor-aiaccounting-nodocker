@@ -19,6 +19,8 @@ import { Callout, pickFiles } from '@/components/ui';
 import { downloadFile } from '@/lib/api';
 import { ui } from '@/lib/ui';
 import { useGridView } from '@/modules/shared/useGrid';
+import { GREEK_TINT, greekClass, greekTitle, isGreekCell } from '../greek';
+import { AccountCodesInfo, CodeBox } from './AccountCodes';
 import { FixEditor } from './FixEditor';
 import { OpsEditor } from './OpsEditor';
 import { PositionsDialog } from './PositionsDialog';
@@ -41,7 +43,8 @@ export function LanePage({ kind }: { kind: LaneKind }) {
   const [view, setView] = useState<View>('launcher');
 
   // „Чуждестранни разходи" keeps nothing between visits (2026-11-16): opening
-  // the page — a reload too — starts it empty (no file, no check, «Количество»),
+  // the page — a reload too — starts it empty (no file, no check, „Доставчик -
+  // количество", the default codes),
   // and leaving it empties the tab's working set on the server as well. The
   // editors are views of this page, so they do not count as leaving.
   const fresh = cfg.kind === 'foreign';
@@ -140,21 +143,30 @@ function Launcher(props: {
   const setQuantities = (v: boolean) => run(async () => setState(await api.options({ quantities: v })));
   const setAccDate = (v: boolean) => run(async () => setState(await api.options({ accDate: v })));
 
-  // „Чуждестранни разходи": «Количество» / «Валутни операции» under «Количествени
-  // сметки», and the payable's marker for the second (2026-11-16). The server
-  // puts «Количество» back with every new file.
+  // „Чуждестранни разходи": the two choices under „Вид Доставчик" and the
+  // payable's code of each — „Доставчик - количество" (PV) and „Доставчик
+  // неколичествен - валута" (PN). 2026-11-16 as «Количество» / «Валутни
+  // операции» under «Количествени сметки» (only the second had a code);
+  // renamed, and the first given its code, 2026-12-03. The server puts the
+  // first choice back with every new file.
   const foreign = cfg.kind === 'foreign';
   const serverMarker = state?.marker ?? 'PN';
+  const serverQtyMarker = state?.quantityMarker ?? 'PV';
   const [marker, setMarker] = useState(serverMarker);
+  const [qtyMarker, setQtyMarker] = useState(serverQtyMarker);
   useEffect(() => setMarker(serverMarker), [serverMarker]);
+  useEffect(() => setQtyMarker(serverQtyMarker), [serverQtyMarker]);
   const setCurrency = (v: boolean) => run(async () => setState(await api.options({ currency: v })));
   // Kept on the server for the tab. Not through run(): leaving the box by
-  // clicking a button must not swallow that click. Конвертирай sends the box's
-  // value as well, so the file always carries what is shown.
-  const commitMarker = () => {
-    if (marker === serverMarker) return;
+  // clicking a button must not swallow that click. Конвертирай sends the boxes'
+  // values as well, so the file always carries what is shown.
+  const commitMarkers = () => {
+    const o: { marker?: string; quantityMarker?: string } = {};
+    if (marker !== serverMarker) o.marker = marker;
+    if (qtyMarker !== serverQtyMarker) o.quantityMarker = qtyMarker;
+    if (o.marker === undefined && o.quantityMarker === undefined) return;
     api
-      .options({ marker })
+      .options(o)
       .then(setState)
       .catch(() => {
         /* the api layer already showed the error */
@@ -174,7 +186,7 @@ function Launcher(props: {
         ok: 'Запази',
       });
       if (name === null) return;
-      const r = await api.convert(name, state.quantities, foreign ? marker : undefined);
+      const r = await api.convert(name, state.quantities, foreign ? marker : undefined, foreign ? qtyMarker : undefined);
       setState(r.state);
       if (r.file) {
         downloadFile(r.file);
@@ -211,8 +223,16 @@ function Launcher(props: {
   const a = state?.actions;
   const counts = state?.counts;
   const tested = !!state?.tested;
+  // the main switch: „Вид Доставчик" (with the codes' ⓘ) on the foreign lane
+  const mainBox = (
+    <label className="check">
+      <input type="checkbox" checked={state?.quantities ?? true} onChange={(e) => void setQuantities(e.target.checked)} />
+      {foreign ? 'Вид Доставчик' : 'Количествени сметки'}
+    </label>
+  );
+  // a problem document's row in red; a № whose Greek letters became Latin in blue
   const issueRows = useCallback(
-    (row: GridRow) => (row.x?.issues ? 'var(--danger-soft)' : undefined),
+    (row: GridRow, col: GridColumn) => (isGreekCell(row, col) ? GREEK_TINT : row.x?.issues ? 'var(--danger-soft)' : undefined),
     [],
   );
 
@@ -271,24 +291,30 @@ function Launcher(props: {
             </div>
 
             <div className="ail-opts">
-              <label className="check">
-                <input type="checkbox" checked={state?.quantities ?? true} onChange={(e) => void setQuantities(e.target.checked)} />
-                Количествени сметки
-              </label>
               {foreign ? (
                 <>
-                  <div className="ail-hint">(изключено = количествата и сумите във валута остават празни)</div>
+                  <div className="ail-optrow">
+                    {mainBox}
+                    {/* the code the payables get now: the picked choice's box, or PN with the switch off */}
+                    <AccountCodesInfo current={!(state?.quantities ?? true) ? ['PN'] : state?.currency ? [marker] : [qtyMarker]} />
+                  </div>
+                  <div className="ail-hint">(изключено = количествата и сумите във валута остават празни, а Кт сметката е с код PN)</div>
                   <QuantityMode
                     enabled={state?.quantities ?? true}
                     currency={!!state?.currency}
+                    qtyMarker={qtyMarker}
                     marker={marker}
                     onCurrency={(v) => void setCurrency(v)}
+                    onQtyMarker={setQtyMarker}
                     onMarker={setMarker}
-                    onCommit={commitMarker}
+                    onCommit={commitMarkers}
                   />
                 </>
               ) : (
-                <div className="ail-hint">(изключено = количествата на сметките остават празни)</div>
+                <>
+                  {mainBox}
+                  <div className="ail-hint">(изключено = количествата на сметките остават празни)</div>
+                </>
               )}
               <label className="check">
                 <input type="checkbox" checked={state?.accDate ?? false} onChange={(e) => void setAccDate(e.target.checked)} />
@@ -341,7 +367,7 @@ function Launcher(props: {
                 <>
                   <CheckCircle2 />{' '}
                   {foreign
-                    ? 'Проверено. Нов файл или промяна на „Сч. дата“ или на „Количество“ / „Валутни операции“ изисква нова проверка.'
+                    ? 'Проверено. Нов файл или промяна на „Сч. дата“ или на избора при „Вид Доставчик“ изисква нова проверка.'
                     : 'Проверено. Нов файл или промяна на „Сч. дата“ изисква нова проверка.'}
                 </>
               ) : (
@@ -357,7 +383,7 @@ function Launcher(props: {
               Всеки документ е чужд контрагент: във файла влизат само статия 1 и 2 — бруто в евро (колона AI), без 4531, без дневник и без
               плащане в брой. ДДС-то се начислява с протокол („Счетоводство Плюс - Протоколи“).
               <br />
-              Страницата не пази нищо: при излизане или презареждане файлът, проверката и изборът „Валутни операции“ се изчистват.
+              Страницата не пази нищо: при излизане или презареждане файлът, проверката, изборът при „Вид Доставчик“ и кодовете се изчистват.
             </Callout>
           )}
         </div>
@@ -417,6 +443,8 @@ function Launcher(props: {
                 readOnly
                 rowSelect
                 cellBackground={issueRows}
+                cellExtraClass={greekClass}
+                cellTitle={greekTitle}
                 onRowDoubleClick={(r) => void openPositions(r)}
                 storageKey={cfg.storage + '.docs'}
                 widthFor={widthFor}
@@ -465,51 +493,54 @@ function Launcher(props: {
   );
 }
 
-// „Чуждестранни разходи" (2026-11-16): what «Количествени сметки» writes in
-// the quantity slots. «Количество» — the quantities, as on every lane, and the
-// default. «Валутни операции» — for a document in a currency other than EUR, its
-// amount in that currency on the payable (Кт), under the marker typed here; the
-// rate is Счетоводство Плюс's. Only the user switches it on, file by file.
+// „Чуждестранни разходи": „Вид Доставчик" (2026-11-16 as «Количествени
+// сметки»; renamed 2026-12-03 by the accountants) — what the quantity slots
+// carry, and which code („Дефиниране на подсметка", the ⓘ) the payable (Кт)
+// gets:
+//   „Доставчик - количество (PV)" (formerly «Количество», the default): the
+//     article quantities (col T) on the expense accounts, as on every lane, and
+//     its code on every payable;
+//   „Доставчик неколичествен - валута (PN)" (formerly «Валутни операции»): for
+//     a document in a currency other than EUR its amount in that currency
+//     (Σ col Z) on the payable, under its code; the rate is Счетоводство
+//     Плюс's. Only the user switches it on, file by file.
+// The box of the picked choice is shown; hovering it says what the code means.
 function QuantityMode(props: {
   enabled: boolean;
   currency: boolean;
+  qtyMarker: string;
   marker: string;
   onCurrency: (v: boolean) => void;
+  onQtyMarker: (v: string) => void;
   onMarker: (v: string) => void;
   onCommit: () => void;
 }) {
-  const { enabled, currency, marker } = props;
-  const on = enabled && currency;
+  const { enabled, currency } = props;
   return (
-    <div className={`ail-qmode${on ? ' cur' : ''}`} role="radiogroup" aria-label="Какво се записва в количествата">
+    <div className={`ail-qmode${enabled && currency ? ' cur' : ''}`} role="radiogroup" aria-label="Вид Доставчик">
       <label className={`check${enabled ? '' : ' disabled'}`}>
         <input type="radio" name="ail-qmode" checked={!currency} disabled={!enabled} onChange={() => props.onCurrency(false)} />
-        Количество
+        Доставчик - количество (PV)
       </label>
-      <div className="ail-hint">количествата (кол. T) към разходните сметки — както досега</div>
-      <label className={`check${enabled ? '' : ' disabled'}`}>
-        <input type="radio" name="ail-qmode" checked={currency} disabled={!enabled} onChange={() => props.onCurrency(true)} />
-        Валутни операции
-      </label>
-      <div className="ail-hint">
-        {'документ във валута, различна от евро: сумата във валута (Σ кол. Z) към Кт сметката; курсът се изчислява в Счетоводство Плюс'}
-      </div>
-      {on && (
+      <div className="ail-hint">гледа колоната с количество на артикулите (кол. T) — количествата към разходните сметки</div>
+      {enabled && !currency && (
         <label className="ail-marker">
           Код към Кт сметката
-          <input
-            className={`input sm mono${marker.trim() ? '' : ' warn-tint'}`}
-            value={marker}
-            maxLength={20}
-            spellCheck={false}
-            autoComplete="off"
-            aria-label="Код към Кт сметката при валутни операции"
-            onChange={(e) => props.onMarker(e.target.value.replace(/\|/g, ''))}
-            onBlur={props.onCommit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur();
-            }}
-          />
+          <CodeBox value={props.qtyMarker} label="Код към Кт сметката при „Доставчик - количество“" onChange={props.onQtyMarker} onCommit={props.onCommit} />
+          <span className="ail-hint">обикновено PV</span>
+        </label>
+      )}
+      <label className={`check${enabled ? '' : ' disabled'}`}>
+        <input type="radio" name="ail-qmode" checked={currency} disabled={!enabled} onChange={() => props.onCurrency(true)} />
+        Доставчик неколичествен - валута (PN)
+      </label>
+      <div className="ail-hint">
+        {'гледа колоната с оригиналната валута: документ във валута, различна от евро — сумата във валута (Σ кол. Z) към Кт сметката; курсът се изчислява в Счетоводство Плюс'}
+      </div>
+      {enabled && currency && (
+        <label className="ail-marker">
+          Код към Кт сметката
+          <CodeBox value={props.marker} label="Код към Кт сметката при „Доставчик неколичествен - валута“" onChange={props.onMarker} onCommit={props.onCommit} />
           <span className="ail-hint">обикновено PN</span>
         </label>
       )}

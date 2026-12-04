@@ -45,17 +45,36 @@ in and activated, then it fades — and „Проверки“ below (paid too s
 2026-11-18: the same yellow and fade, no „Безплатно“ badge). The only Вход /
 Регистрация buttons are in the top bar.
 
-**Чуждестранни разходи — „Количество“ / „Валутни операции“** (since
-2026-11-16). Under «Количествени сметки» the foreign lane offers two choices:
-«Количество» (the default — quantities from col T on the expense debits, as
-before) and «Валутни операции»: every document whose currency (col U) is not EUR
-gets its amount in that currency (Σ col Z) in the payable's quantity slot, under
-a code the user can change (PN by default), and Счетоводство Плюс derives the
-rate; EUR documents are written as before. It is never switched on by itself and
-goes back to «Количество» with each new file. The page keeps nothing between
-visits: leaving it, signing in or reloading starts it empty (the uploaded copy
-is deleted). The web edition only — see
-[`docs/PROJECT_LOG.md`](docs/PROJECT_LOG.md).
+**Чуждестранни разходи — „Вид Доставчик“** (since 2026-11-16; renamed and
+given a second code on 2026-12-03, from the accountants). Under „Вид Доставчик“
+(formerly «Количествени сметки») the foreign lane offers two choices, each with
+the payable's (Кт) „Дефиниране на подсметка“ code in a box the user can change:
+„Доставчик - количество (PV)“ (formerly «Количество», the default — quantities
+from col T on the expense debits, and PV on every payable) and „Доставчик
+неколичествен - валута (PN)“ (formerly «Валутни операции»): every document whose
+currency (col U) is not EUR gets its amount in that currency (Σ col Z) in the
+payable's quantity slot under its code, and Счетоводство Плюс derives the rate;
+EUR documents keep PN and an empty slot. With „Вид Доставчик“ off nothing goes in
+any slot and every payable gets PN. An ⓘ beside „Вид Доставчик“ lists every code
+(A… активна, P… пасивна, *A / *B активно-пасивна) with its meaning, hovering a
+box says what its code means, and an empty or unknown code is refused at
+«Конвертирай». The second choice is never switched on by itself and goes back to
+the first with each new file. The page keeps nothing between visits: leaving it,
+signing in or reloading starts it empty (the uploaded copy is deleted). The web
+edition only — see [`docs/PROJECT_LOG.md`](docs/PROJECT_LOG.md).
+
+**Greek letters in a document №** (since 2026-12-03, the AI lanes). The import
+file is Windows-1251, which has no Greek: the letters were written as `?`, and
+„ΤΔΑ 100" / „ΤΠΥ 100" became the same „??? 100" (the desktop does the same).
+Приходи, Разходи and Чуждестранни разходи (col D) and Протоколи (the protocol №
+and the invoice № of the STTV comment) put them in Latin by a fixed table —
+the keys of the Greek keyboard: Α→A Β→B Γ→G Δ→D Ε→E Ζ→Z Η→H Θ→U Ι→I Κ→K Λ→L
+Μ→M Ν→N Ξ→J Ο→O Π→P Ρ→R Σ/ς→S Τ→T Υ→Y Φ→F Χ→X Ψ→C Ω→V; lower case → upper case,
+an accented letter → its letter. As the file is read (before the grouping and
+the duplicate check) and when a number is typed in an editor. One line in the
+check's result for the whole file; the cells blue with a blue bar, the tooltip
+gives both forms. Names are left as they are. Code:
+`server/Domain/AiAccounting/GreekLetters.cs`, `client/src/modules/ai/greek.ts`.
 
 **„Номенклатура документи"** (since 2026-11-17). The Excel / TXT converters
 (приходи, разходи, протоколи, Чуждестранни Документи) give each row the
@@ -192,7 +211,7 @@ cd tools\RefHarness; dotnet build -c Release; cd ..\..
 node --import ./tools/lib/auth-preload.mjs tools/compare-sales.mjs http://localhost:8108
 node tools/auth-flows.mjs http://localhost:8108          # accounts, roles, API, isolation
 node tools/site-flows.mjs http://localhost:8108          # visitors, the public site, no message forms
-node --import ./tools/lib/auth-preload.mjs tools/ai-flows.mjs http://localhost:8108   # AI lanes' rules, «Валутни операции»
+node --import ./tools/lib/auth-preload.mjs tools/ai-flows.mjs http://localhost:8108   # AI lanes' rules, „Вид Доставчик“, Greek letters in a №
 node --import ./tools/lib/auth-preload.mjs tools/doctypes-flows.mjs http://localhost:8108   # „Номенклатура документи"
 node tools/service-flows.mjs http://localhost:8118 [http://localhost:8119 http://localhost:8125]   # the service side; the 2nd/3rd: a copy with SMTP + its mailpit — best on a copy with its OWN database (it posts news for a moment)
 node tools/proxy-flows.mjs http://localhost:8118 none|proxy|cloudflare   # SCHETI_PROXY: the Secure cookie and the visitor's address
@@ -211,7 +230,8 @@ column-number row), so they compare the emitters like for like. Details of what 
 began as the standalone .NET 9 app's, copied unchanged; since 2026-11-17 it is
 developed here only: the НАП side is NAP's „Справка за обявени продажби от
 регистрирани по ЗДДС лица към ЗЛ“ (.xlsx), the accounting side the Счетоводство+
-diary (monthly Excel or the accumulated pipe CSV, which was taken for NAP's before).
+diary (monthly Excel or the accumulated pipe CSV, which was taken for NAP's before) and,
+since 2026-11-30, NAP's own ПОКУПКИ.TXT from any program (months kept elsewhere).
 `tools/DiaryCompareVerify` is retired ([`docs/DIARY_COMPARE.md`](docs/DIARY_COMPARE.md)):
 
 ```powershell
@@ -237,7 +257,8 @@ self-updater.
   `.\tools\ui-check\run.ps1 site-admin.mjs -Role admin`; the diary comparison
   (`-Mount` adds the standalone app's sample folder):
   `.\tools\ui-check\run.ps1 diary-compare.mjs -Mount "D:\01_Organized\App Diary Compare:/diary"` (signed in; it checks that a visitor is sent to sign in);
-  the foreign lane's «Количество» / «Валутни операции»: `.\tools\ui-check\run.ps1 foreign-currency.mjs`;
+  the foreign lane's „Вид Доставчик“ (choices, codes, the ⓘ): `.\tools\ui-check\run.ps1 foreign-currency.mjs`;
+  Greek letters in a № (the line, the blue cells, the editors, the dark theme): `.\tools\ui-check\run.ps1 greek-numbers.mjs`;
   „Номенклатура документи": `.\tools\ui-check\run.ps1 doc-types.mjs`;
   the service side (admin tabs, the bell, the reminder, sign-up, password
   pages, the keys.db preview): `.\tools\ui-check\run.ps1 service.mjs -Role admin -Base http://scheti-web-next:8080`

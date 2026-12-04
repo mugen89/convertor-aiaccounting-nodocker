@@ -926,7 +926,7 @@ export default function DiaryComparePage() {
               text="Дневник от счетоводството"
               color="var(--dc-acc)"
               done={s?.accOk}
-              tip="Дневникът за покупките от Счетоводство+ – месечни Excel файлове или натрупаният дневник като текстов файл (CSV). Може да плъзнете и цяла папка."
+              tip="Дневникът за покупките от Счетоводство+ – месечни Excel файлове или натрупаният дневник като текстов файл (CSV); от друга счетоводна програма – файловете ПОКУПКИ.TXT за НАП. Файлове за различни месеци се сравняват заедно. Може да плъзнете и цяла папка."
               onHelp={() => setHelp(Help.Files)}
             />
             <FilePanel side="acc" files={s?.acc ?? []} showSort busy={isBusy} onAdd={(f) => void addFiles('acc', f)} onRemove={removeFiles} onSort={sortFiles} />

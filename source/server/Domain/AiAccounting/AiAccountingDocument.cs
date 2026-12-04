@@ -17,6 +17,9 @@ namespace SchetiSalesConvertor.AiAccounting
         public string DocType { get; set; }
         public string DocCode { get; set; }
         public string DocNumber { get; set; }
+        // Web, 2026-12-03: the number as it came when it had Greek letters
+        // (DocNumber carries them in Latin) — the header line's. Null otherwise.
+        public string DocNumberGreek { get; set; }
         public string RawDocDate { get; set; }
         public string TaxPeriod { get; set; }
         public string CounterpartyName { get; set; }

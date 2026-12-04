@@ -364,6 +364,8 @@ namespace SchetiSalesConvertor.Web.AiSales
                 + "   ЕИК: " + (string.IsNullOrWhiteSpace(batch.ClientEik) ? "—" : batch.ClientEik)).Append('\n');
             sb.Append("Документи: " + batch.Documents.Count
                 + "   —   редовни: " + clean + ",  проблемни: " + problem).Append('\n');
+            string greek = GreekLine(batch);
+            if (greek != null) sb.Append(greek).Append('\n');
             if (problem > 0)
             {
                 sb.Append("    • с липсващи стойности: " + missing).Append('\n');
@@ -383,6 +385,22 @@ namespace SchetiSalesConvertor.Web.AiSales
             if (excluded > 0)
                 sb.Append("к.9 / к.10 без к.22–24: приложено за " + excluded + " документа.").Append('\n');
             return sb.ToString();
+        }
+
+        // Web, 2026-12-03 — the documents whose № came with Greek letters, in
+        // one line (null when there are none).
+        private static string GreekLine(AiAccountingBatch batch)
+        {
+            int n = 0;
+            AiAccountingDocument first = null;
+            foreach (var d in batch.Documents)
+            {
+                if (d.DocNumberGreek == null) continue;
+                n++;
+                if (first == null) first = d;
+            }
+            return n == 0 ? null : AiLaneText.GreekNumbers("№ на документа", n, "документ", "документа",
+                AiAccParse.Norm(first.DocNumberGreek), AiAccParse.Norm(first.DocNumber), "В таблицата");
         }
 
         // The same tallies as BuildSummary, for the summary tiles.
@@ -544,7 +562,7 @@ namespace SchetiSalesConvertor.Web.AiSales
                 { "tax", (double)d.SumTax },
                 { "total", (double)d.SumTotal },
             };
-            return new GridRowDto
+            var row = new GridRowDto
             {
                 Id = pos + 1,
                 V = v,
@@ -552,6 +570,8 @@ namespace SchetiSalesConvertor.Web.AiSales
                 S = AiGrid.Blob(v),
                 X = new Dictionary<string, object> { { "issues", d.HasIssues }, { "dup", d.IsDuplicate } },
             };
+            AiGrid.MarkGreek(row, "num", d.DocNumberGreek);
+            return row;
         }
 
         internal static List<GridRowDto> MasterRows(AiAccountingBatch b)
@@ -591,7 +611,9 @@ namespace SchetiSalesConvertor.Web.AiSales
                     else if (doc.IsDuplicate && IsDuplicateKey(c.Src))
                         (tint ??= new Dictionary<string, string>())[key] = "dup";
                 }
-                list.Add(new GridRowDto { Id = line.SourceRow, V = v, K = k, S = AiGrid.Blob(v), Inv = inv, CellTint = tint });
+                var row = new GridRowDto { Id = line.SourceRow, V = v, K = k, S = AiGrid.Blob(v), Inv = inv, CellTint = tint };
+                AiGrid.MarkGreek(row, AiGrid.CellKey(AiAccountingColumns.DocNumber), line.DocNumberGreek);
+                list.Add(row);
             }
             return list;
         }
@@ -764,6 +786,7 @@ namespace SchetiSalesConvertor.Web.AiSales
             var doc = b.Documents[pos];
 
             int written = 0;
+            string greek = null;
             if (req.Writes != null)
             {
                 foreach (var w in req.Writes)
@@ -774,11 +797,15 @@ namespace SchetiSalesConvertor.Web.AiSales
                     if (line == null) continue;
                     line.SetRawCell(src, w.Value ?? "");
                     written++;
+                    // Web, 2026-12-03: a № typed with Greek letters is stored in Latin — say so once.
+                    if (greek == null && src == AiAccountingColumns.DocNumber && line.DocNumberGreek != null
+                        && string.Equals(line.DocNumberGreek, w.Value, StringComparison.Ordinal))
+                        greek = AiLaneText.GreekEdited(AiAccParse.Norm(line.DocNumberGreek), AiAccParse.Norm(line.DocNumber));
                 }
             }
 
             if (written > 0) RecomputeRevalidate(b, doc);
-            return EditorReply(s, b, pos, null);
+            return EditorReply(s, b, pos, greek);
         }
 
         // ColumnHasColoredCells
@@ -970,14 +997,16 @@ namespace SchetiSalesConvertor.Web.AiSales
                     { "date", Formats.DateKey(AiAccParse.Date(d.RawDocDate)) },
                     { "total", (double)d.SumTotal },
                 };
-                list.Add(new GridRowDto
+                var row = new GridRowDto
                 {
                     Id = i + 1,
                     V = v,
                     K = k,
                     S = AiGrid.Blob(v),
                     X = new Dictionary<string, object> { { "changed", d.HasOperationOverride } },
-                });
+                };
+                AiGrid.MarkGreek(row, "num", d.DocNumberGreek);
+                list.Add(row);
             }
             return list;
         }

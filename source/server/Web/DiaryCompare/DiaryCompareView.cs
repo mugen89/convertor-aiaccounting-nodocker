@@ -108,7 +108,7 @@ namespace SchetiSalesConvertor.Web.Diaries
             if (e.Result is ImportResult r)
             {
                 sb.Append('\n').Append("Формат: ").Append(r.FormatName);
-                if (r.CompanyName != null) sb.Append('\n').Append("Фирма: ").Append(r.CompanyName);
+                if (CompanyLabel(r) is string company) sb.Append('\n').Append("Фирма: ").Append(company);
                 if (!r.Failed) sb.Append('\n').Append($"Период: {r.PeriodLabel} · записи: {Fmt.Count(r.Records.Count)}");
                 var problems = r.Messages.Where(m => m.Level != MessageLevel.Info).ToList();
                 if (problems.Count > 0)
@@ -167,7 +167,7 @@ namespace SchetiSalesConvertor.Web.Diaries
                     }
                     if (!r.Failed)
                     {
-                        var summary = $"Разпознат като: {r.FormatName} · фирма: {r.CompanyName ?? "—"} · период: {r.PeriodLabel} · записи: {Fmt.Count(r.Records.Count)}";
+                        var summary = $"Разпознат като: {r.FormatName} · фирма: {CompanyLabel(r) ?? "—"} · период: {r.PeriodLabel} · записи: {Fmt.Count(r.Records.Count)}";
                         rows.Add(Log(side, f.FileName, MessageLevel.Info, null, summary, null));
                     }
                     rows.AddRange(r.Messages.Select(m => Log(side, f.FileName, m.Level, m.Row, m.Text,
@@ -176,6 +176,10 @@ namespace SchetiSalesConvertor.Web.Diaries
             }
             return rows;
         }
+
+        // The company a file names: its name, or (ПОКУПКИ.TXT has none, 2026-11-30) its ИН по ЗДДС.
+        private static string CompanyLabel(ImportResult r) =>
+            r.CompanyName ?? (string.IsNullOrWhiteSpace(r.CompanyId) ? null : "ИН по ЗДДС " + r.CompanyId);
 
         private static LogRowDto Log(DiarySide side, string file, MessageLevel level, int? row, string message, string details) => new LogRowDto
         {
@@ -210,7 +214,7 @@ namespace SchetiSalesConvertor.Web.Diaries
                       status = napOk.Count > 0 ? $"{Files(napOk)} · {Fmt.Count(napOk.Sum(f => f.Result.Records.Count))} реда" : "Плъзнете файла в поле 1 вляво или натиснете „+ Добави…“.",
                       done = napOk.Count > 0 },
                 new { title = "Добавете дневника от счетоводството",
-                      status = accOk.Count > 0 ? $"{Files(accOk)} · {Fmt.Count(accOk.Sum(f => f.Result.Records.Count))} реда" : "Месечни Excel файлове или натрупаният дневник (CSV) – може да плъзнете и цяла папка в поле 2.",
+                      status = accOk.Count > 0 ? $"{Files(accOk)} · {Fmt.Count(accOk.Sum(f => f.Result.Records.Count))} реда" : "Месечни Excel файлове, натрупаният дневник (CSV) или файловете ПОКУПКИ.TXT за НАП – може да плъзнете и цяла папка в поле 2.",
                       done = accOk.Count > 0 },
                 new { title = "Проверете периода",
                       status = $"{s.From} – {s.To} ({(months == 1 ? "1 месец" : $"{months} месеца")}) – променете го в поле 3, ако е нужно.",

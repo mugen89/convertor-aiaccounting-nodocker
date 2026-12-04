@@ -22,6 +22,7 @@ import { downloadFile, workspaceId, type FilePayload } from '@/lib/api';
 import { ui } from '@/lib/ui';
 import { LedgerDialog, type LedgerView } from '@/modules/shared/LedgerDialog';
 import { useGridView } from '@/modules/shared/useGrid';
+import { GREEK_TINT, greekClass, greekTitle } from './greek';
 import { ReviewDialog } from './protocols/ReviewDialog';
 import { OperationsDialog } from './protocols/OperationsDialog';
 import {
@@ -59,7 +60,8 @@ interface StateReply {
 const DEFAULT_FOLDER = '0';
 const NO_COLUMNS: GridColumn[] = [];
 const NO_ROWS: GridRow[] = [];
-const TINT: Record<string, string> = { warn: 'var(--grid-folder0)', ok: 'var(--ok-soft)' };
+// 'greek' = a № whose Greek letters became Latin (./greek.ts)
+const TINT: Record<string, string> = { warn: 'var(--grid-folder0)', ok: 'var(--ok-soft)', greek: GREEK_TINT };
 
 // The review grid's columns the page shows: identity, the two cell keys and
 // everything the file will carry („→").
@@ -185,7 +187,10 @@ export default function AiProtocolsPage() {
     const t = row.cellTint?.[col.key];
     return t ? TINT[t] : undefined;
   }, []);
-  const cellExtraClass = useCallback((row: GridRow) => (row.x?.excluded ? 'aip-excluded' : undefined), []);
+  const cellExtraClass = useCallback(
+    (row: GridRow, col: GridColumn) => [row.x?.excluded ? 'aip-excluded' : '', greekClass(row, col) ?? ''].join(' ').trim() || undefined,
+    [],
+  );
 
   // ===== settings editing =====
 
@@ -603,6 +608,7 @@ export default function AiProtocolsPage() {
                 readOnly
                 cellBackground={cellBackground}
                 cellExtraClass={cellExtraClass}
+                cellTitle={greekTitle}
                 onRowDoubleClick={() => {
                   if (work.canFix) setDialog('review');
                 }}

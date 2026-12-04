@@ -194,21 +194,24 @@ namespace SchetiSalesConvertor.Purchases
             if (emitTax)
                 blocks.Add("D" + TaxAccount + "|||" + Amt(taxRounded) + "|");
 
-            // Credit: the single payable account, Σ gross, "PN" + "$". The credit
-            // total carries an explicit "0" when it nets to zero (a balancing
-            // total must not be blank), unlike the debit/tax blocks.
+            // Credit: the single payable account, Σ gross, its marker + "$". The
+            // credit total carries an explicit "0" when it nets to zero (a
+            // balancing total must not be blank), unlike the debit/tax blocks.
             //
-            // „Валутни операции": a document in a currency other than EUR also
-            // carries its amount in that currency in the quantity slot (the rate
-            // is Счетоводство Плюс's: EUR amount ÷ currency amount), under the
-            // marker the user chose. EUR documents and every other lane keep
-            // "PN" and an empty slot.
-            string marker = CreditOperationType;
+            // The marker is the payable's „Дефиниране на подсметка" code: "PN"
+            // unless the run sets CreditMarker (the foreign OCR lane's
+            // „Доставчик - количество", PV by default — 2026-12-03). With
+            // CurrencyOperations („Доставчик неколичествен - валута") a document
+            // in a currency other than EUR also carries its amount in that
+            // currency in the quantity slot (the rate is Счетоводство Плюс's:
+            // EUR amount ÷ currency amount), under CurrencyCreditMarker. Every
+            // other lane keeps "PN" and an empty slot.
+            string marker = MarkerOrPn(opt.CreditMarker);
             string creditQty = "";
             decimal? currencyAmount = opt.CurrencyOperations ? doc.CurrencyAmount : null;
             if (currencyAmount.HasValue)
             {
-                marker = CurrencyMarker(opt.CurrencyCreditMarker);
+                marker = MarkerOrPn(opt.CurrencyCreditMarker);
                 creditQty = Amt(currencyAmount.Value);
             }
             blocks.Add("K" + PipeSafe(AiAccParse.Norm(doc.PayableAccount)) + "|"
@@ -390,9 +393,10 @@ namespace SchetiSalesConvertor.Purchases
             return s == null ? "" : s.Replace("|", "");
         }
 
-        // The payable's marker on a currency document: what the user typed,
-        // pipe-free; "PN" when that is blank.
-        private static string CurrencyMarker(string raw)
+        // The payable's marker as the file carries it: what the caller passed
+        // (CreditMarker / CurrencyCreditMarker), trimmed and pipe-free; "PN"
+        // when that is blank.
+        private static string MarkerOrPn(string raw)
         {
             string m = AiAccParse.Norm(raw);
             return m ?? CreditOperationType;

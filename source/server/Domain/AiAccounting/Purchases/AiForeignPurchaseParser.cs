@@ -123,7 +123,6 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
                 // A..I are where the ordinary export has them.
                 GroupIndex     = c(AiPurchaseColumns.GroupIndex),
                 DocCode        = c(AiPurchaseColumns.DocCode),
-                DocNumber      = c(AiPurchaseColumns.DocNumber),
                 RawDocDate     = c(AiPurchaseColumns.DocDate),
                 TaxPeriod      = c(AiPurchaseColumns.TaxPeriod),
                 SupplierName   = c(AiPurchaseColumns.SupplierName),
@@ -154,6 +153,8 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
                 Currency         = c(AiForeignPurchaseColumns.Currency),
                 RawCurrencyTotal = c(AiForeignPurchaseColumns.SellerTotal),
             };
+            // D — Greek letters in Latin (web, 2026-12-03), before the grouping.
+            line.SetDocNumber(c(AiPurchaseColumns.DocNumber));
 
             decimal? factor = ApplyEurAmounts(line,
                 c(AiForeignPurchaseColumns.Currency),

@@ -51,8 +51,9 @@ namespace SchetiSalesConvertor.Web.AiPurchases
         // the owner: a remembered «Валутни операции» is dangerous). The page
         // calls this when it opens and when it is left: the uploaded copy and
         // whatever was written next to it are deleted, and the working set starts
-        // over — no file, no test, «Количество», PN, the default switches. Seq
-        // carries on, so nothing aimed at the old batch can land in a new one.
+        // over — no file, no test, „Доставчик - количество", the codes PV / PN,
+        // the default switches. Seq carries on, so nothing aimed at the old batch
+        // can land in a new one.
         public static object Reset(Workspace ws, bool foreign)
         {
             var old = Session(ws, foreign);
@@ -61,21 +62,59 @@ namespace SchetiSalesConvertor.Web.AiPurchases
             return State(ws, foreign);
         }
 
-        // „Валутни операции" in effect (web, 2026-11-16): the foreign lane,
-        // «Количествени сметки» on and the second choice picked. Whatever flips
-        // it re-locks a finished test — the currency checks belong to the test.
+        // The two choices under „Вид Доставчик" (web, 2026-11-16; renamed
+        // 2026-12-03 — the owner, from the accountants: «Количествени сметки» →
+        // „Вид Доставчик", «Количество» → „Доставчик - количество (PV)",
+        // «Валутни операции» → „Доставчик неколичествен - валута (PN)").
+        private const string QuantityChoice = "Доставчик - количество";
+        private const string CurrencyChoice = "Доставчик неколичествен - валута";
+
+        // „Доставчик неколичествен - валута" in effect: the foreign lane, „Вид
+        // Доставчик" on and the second choice picked. Whatever flips it re-locks
+        // a finished test — the currency checks belong to the test.
         private static bool CurrencyOn(AiLaneSession<AiPurchaseBatch> s, bool foreign)
         {
             return foreign && s.Quantities && s.CurrencyMode;
         }
 
+        // „Доставчик - количество" in effect: its code goes on every payable.
+        // With „Вид Доставчик" off the payables keep PN and no slot is filled.
+        private static bool QuantityCodeOn(AiLaneSession<AiPurchaseBatch> s, bool foreign)
+        {
+            return foreign && s.Quantities && !s.CurrencyMode;
+        }
+
         private const int MarkerMaxLength = 20;
 
-        // The payable's marker as the file will carry it: trimmed, no "|".
+        // The payable's code as the file will carry it: trimmed, upper case,
+        // no "|".
         private static string CleanMarker(string raw)
         {
-            string m = (raw ?? "").Replace("|", "").Trim();
+            string m = (raw ?? "").Replace("|", "").Trim().ToUpperInvariant();
             return m.Length > MarkerMaxLength ? m.Substring(0, MarkerMaxLength) : m;
+        }
+
+        // „Дефиниране на подсметка" (2026-12-03): the codes Счетоводство Плюс
+        // knows for a партида — A (активна) or P (пасивна) and a letter A–Z, or
+        // *A / *B (активно-пасивна). Their meanings are the page's ⓘ list
+        // (client: modules/ai/lanes/AccountCodes.tsx).
+        private static bool IsKnownCode(string code)
+        {
+            if (code == null || code.Length != 2) return false;
+            char a = code[0], b = code[1];
+            if (a == '*') return b == 'A' || b == 'B';
+            return (a == 'A' || a == 'P') && b >= 'A' && b <= 'Z';
+        }
+
+        // Конвертирай: the code of the choice in effect is there and known.
+        private static void RequireCode(string code, string choice, string usual, bool foreign)
+        {
+            if (code.Length == 0)
+                throw new ApiException("При „" + choice + "“ въведете кода за Кт сметката — обикновено " + usual + ".",
+                                       DialogTitle(foreign));
+            if (!IsKnownCode(code))
+                throw new ApiException("Кодът „" + code + "“ при „" + choice + "“ не е от списъка „Дефиниране на подсметка“ "
+                                       + "(ⓘ до „Вид Доставчик“) — например " + usual + ".", DialogTitle(foreign));
         }
 
         // Documents of the foreign export that are not purely EUR, and their
@@ -117,10 +156,12 @@ namespace SchetiSalesConvertor.Web.AiPurchases
                 foreign,
                 fileName = s.FileName,
                 quantities = s.Quantities,
-                // „Чуждестранни разходи": the choice under «Количествени сметки»
-                // (false = «Количество») and the payable's marker for it.
+                // „Чуждестранни разходи": the choice under „Вид Доставчик"
+                // (false = „Доставчик - количество") and the payable's code of
+                // each choice.
                 currency = foreign && s.CurrencyMode,
                 marker = foreign ? s.CurrencyMarker : null,
+                quantityMarker = foreign ? s.QuantityMarker : null,
                 accDate = s.AccDate,
                 tested = s.Tested,
                 seq = s.Seq,
@@ -154,10 +195,10 @@ namespace SchetiSalesConvertor.Web.AiPurchases
         }
 
         // chkAccDate_CheckedChanged (chkQuantities is read at Конвертирай time).
-        // Web: on the foreign lane also the «Количество» / «Валутни операции»
-        // choice and its marker. A change of the accounting-date rule, or of
+        // Web: on the foreign lane also the choice under „Вид Доставчик" and
+        // the code of each choice. A change of the accounting-date rule, or of
         // whether currency amounts are booked, re-locks a finished test; the
-        // marker only shapes the file and is read again at Конвертирай.
+        // codes only shape the file and are read again at Конвертирай.
         public static object SetOptions(Workspace ws, bool foreign, AiOptionsRequest req)
         {
             var s = Session(ws, foreign);
@@ -166,6 +207,7 @@ namespace SchetiSalesConvertor.Web.AiPurchases
             if (req?.Quantities != null) s.Quantities = req.Quantities.Value;
             if (foreign && req?.Currency != null) s.CurrencyMode = req.Currency.Value;
             if (foreign && req?.Marker != null) s.CurrencyMarker = CleanMarker(req.Marker);
+            if (foreign && req?.QuantityMarker != null) s.QuantityMarker = CleanMarker(req.QuantityMarker);
 
             string relock = CurrencyOn(s, foreign) != currencyBefore ? AiLaneText.CurrencyChanged : null;
             if (req?.AccDate != null && req.AccDate.Value != s.AccDate)
@@ -239,13 +281,15 @@ namespace SchetiSalesConvertor.Web.AiPurchases
             var s = Session(ws, foreign);
             if (req?.Quantities != null && req.Quantities.Value != s.Quantities)
             {
-                // With «Валутни операции» picked the main switch decides whether
-                // currency amounts are booked — that belongs to the test.
+                // With „Доставчик неколичествен - валута" picked the main switch
+                // decides whether currency amounts are booked — that belongs to
+                // the test.
                 if (foreign && s.CurrencyMode)
                     throw new ApiException(AiLaneText.CurrencyChanged, DialogTitle(foreign));
                 s.Quantities = req.Quantities.Value;
             }
             if (foreign && req?.Marker != null) s.CurrencyMarker = CleanMarker(req.Marker);
+            if (foreign && req?.QuantityMarker != null) s.QuantityMarker = CleanMarker(req.QuantityMarker);
 
             var b = s.Batch;
             if (b == null || b.Documents.Count == 0)
@@ -260,11 +304,14 @@ namespace SchetiSalesConvertor.Web.AiPurchases
             bool currency = CurrencyOn(s, foreign);
             if (b.CurrencyOperations != currency)
                 throw new ApiException(AiLaneText.CurrencyChanged, DialogTitle(foreign));
-            if (currency && s.CurrencyMarker.Length == 0)
-                throw new ApiException("При „Валутни операции“ въведете кода за сметката на контрагента (Кт) — обикновено PN.",
-                                       DialogTitle(foreign));
+            bool quantityCode = QuantityCodeOn(s, foreign);
+            if (currency)
+                RequireCode(s.CurrencyMarker, CurrencyChoice, AiLaneSession<AiPurchaseBatch>.DefaultCurrencyMarker, foreign);
+            if (quantityCode)
+                RequireCode(s.QuantityMarker, QuantityChoice, AiLaneSession<AiPurchaseBatch>.DefaultQuantityMarker, foreign);
 
-            string content = AiPurchaseOutput.Generate(b, s.Quantities, currency, s.CurrencyMarker);
+            string content = AiPurchaseOutput.Generate(b, s.Quantities, currency, s.CurrencyMarker,
+                                                       quantityCode ? s.QuantityMarker : null);
             string name = Formats.DownloadName(req?.FileName, SuggestName(s, foreign), ".txt");
             s.Status = BuildSummary(b) + "\n→ Конвертирани " + b.Documents.Count + " документа.";
             return new
@@ -276,7 +323,9 @@ namespace SchetiSalesConvertor.Web.AiPurchases
 
         // Development only (not mapped in the container): the file for the tested
         // batch EVEN WITH open issues — the CLAUDE.md regression gate runs the
-        // generator on the raw samples. tools/compare-ai.mjs.
+        // generator on the raw samples. tools/compare-ai.mjs. No „Вид Доставчик"
+        // codes on purpose: every payable gets PN, as the desktop engine writes
+        // it, so the comparison stays like for like.
         public static object DevGenerate(Workspace ws, bool foreign, AiConvertRequest req)
         {
             var s = Session(ws, foreign);
@@ -353,25 +402,44 @@ namespace SchetiSalesConvertor.Web.AiPurchases
                 sb.Append("Чуждестранни: само статия 1 и 2 (бруто в евро, без 4531, без дневник) — "
                     + "ДДС се начислява с протокол.").Append('\n');
 
-                // Web, 2026-11-16 — what „Валутни операции" does, or would do.
+                // Web, 2026-11-16 (renamed 2026-12-03) — what „Доставчик
+                // неколичествен - валута" does, or would do.
                 string codes;
                 int n = CurrencyDocs(batch, out codes);
                 if (batch.CurrencyOperations)
                     sb.Append(n > 0
-                        ? "Валутни операции: " + n + " документа във валута (" + codes + ") — към Кт сметката се записват "
+                        ? CurrencyChoice + ": " + n + " документа във валута (" + codes + ") — към Кт сметката се записват "
                           + "сумата във валута (кол. Z) и кодът за Кт; курсът се изчислява в Счетоводство Плюс. "
-                          + "Документите в евро — без сума във валута."
-                        : "Валутни операции: във файла няма документи във валута, различна от евро.").Append('\n');
+                          + "Документите в евро — с код PN и без сума във валута."
+                        : CurrencyChoice + ": във файла няма документи във валута, различна от евро.").Append('\n');
                 else if (n > 0)
                     sb.Append("Документи във валута, различна от евро: " + n + " (" + codes + "). "
-                        + "Сумите във валута се записват само при „Валутни операции“.").Append('\n');
+                        + "Сумите във валута се записват само при „" + CurrencyChoice + "“.").Append('\n');
             }
+            string greek = GreekLine(batch);
+            if (greek != null) sb.Append(greek).Append('\n');
             if (problem > 0)
                 sb.Append("Натиснете «Поправи проблемите», за да прегледате, "
                     + "или «Раздели файла», за да отделите редовните.").Append('\n');
             else
                 sb.Append("Няма открити проблеми — готови за конвертиране.").Append('\n');
             return sb.ToString();
+        }
+
+        // Web, 2026-12-03 — the documents whose № came with Greek letters, in
+        // one line (null when there are none).
+        private static string GreekLine(AiPurchaseBatch batch)
+        {
+            int n = 0;
+            AiPurchaseDocument first = null;
+            foreach (var d in batch.Documents)
+            {
+                if (d.DocNumberGreek == null) continue;
+                n++;
+                if (first == null) first = d;
+            }
+            return n == 0 ? null : AiLaneText.GreekNumbers("№ на документа", n, "документ", "документа",
+                AiAccParse.Norm(first.DocNumberGreek), AiAccParse.Norm(first.DocNumber), "В таблицата");
         }
 
         private static object Counts(AiPurchaseBatch batch)
@@ -384,7 +452,8 @@ namespace SchetiSalesConvertor.Web.AiPurchases
             if (!batch.ForeignLayout)
                 return new { docs, clean = docs - problem, problem, duplicates, dateViolations, cash };
 
-            // The foreign lane also counts the documents not in EUR („Валутни операции").
+            // The foreign lane also counts the documents not in EUR („Доставчик
+            // неколичествен - валута", formerly «Валутни операции»).
             string currencies;
             int currency = CurrencyDocs(batch, out currencies);
             return new { docs, clean = docs - problem, problem, duplicates, dateViolations, cash, currency, currencies };
@@ -437,7 +506,8 @@ namespace SchetiSalesConvertor.Web.AiPurchases
         };
 
         // Web, 2026-11-16: the foreign export's lines also show the invoice
-        // currency and the total in it (U / Z) — what „Валутни операции" books —
+        // currency and the total in it (U / Z) — what „Доставчик неколичествен -
+        // валута" (formerly «Валутни операции») books —
         // right after the EUR total, editable like the rest.
         private static readonly DetCol[] ForeignDetailColumns = BuildForeignDetailColumns();
 
@@ -567,7 +637,7 @@ namespace SchetiSalesConvertor.Web.AiPurchases
                 v["curamt"] = amount ? d.SumCurrency.ToString("0.00", bg) : "";
                 k["curamt"] = amount ? (double)d.SumCurrency : (double?)null;
             }
-            return new GridRowDto
+            var row = new GridRowDto
             {
                 Id = pos + 1,
                 V = v,
@@ -575,6 +645,8 @@ namespace SchetiSalesConvertor.Web.AiPurchases
                 S = AiGrid.Blob(v),
                 X = new Dictionary<string, object> { { "issues", d.HasIssues }, { "dup", d.IsDuplicate } },
             };
+            AiGrid.MarkGreek(row, "num", d.DocNumberGreek);
+            return row;
         }
 
         internal static List<GridRowDto> MasterRows(AiPurchaseBatch b)
@@ -614,7 +686,9 @@ namespace SchetiSalesConvertor.Web.AiPurchases
                     else if (doc.IsDuplicate && IsDuplicateKey(c.Src))
                         (tint ??= new Dictionary<string, string>())[key] = "dup";
                 }
-                list.Add(new GridRowDto { Id = line.SourceRow, V = v, K = k, S = AiGrid.Blob(v), Inv = inv, CellTint = tint });
+                var row = new GridRowDto { Id = line.SourceRow, V = v, K = k, S = AiGrid.Blob(v), Inv = inv, CellTint = tint };
+                AiGrid.MarkGreek(row, AiGrid.CellKey(AiPurchaseColumns.DocNumber), line.DocNumberGreek);
+                list.Add(row);
             }
             return list;
         }
@@ -771,6 +845,7 @@ namespace SchetiSalesConvertor.Web.AiPurchases
             var doc = b.Documents[pos];
 
             int written = 0;
+            string greek = null;
             if (req.Writes != null)
             {
                 foreach (var w in req.Writes)
@@ -781,11 +856,15 @@ namespace SchetiSalesConvertor.Web.AiPurchases
                     if (line == null) continue;
                     line.SetRawCell(src, w.Value ?? "");
                     written++;
+                    // Web, 2026-12-03: a № typed with Greek letters is stored in Latin — say so once.
+                    if (greek == null && src == AiPurchaseColumns.DocNumber && line.DocNumberGreek != null
+                        && string.Equals(line.DocNumberGreek, w.Value, StringComparison.Ordinal))
+                        greek = AiLaneText.GreekEdited(AiAccParse.Norm(line.DocNumberGreek), AiAccParse.Norm(line.DocNumber));
                 }
             }
 
             if (written > 0) RecomputeRevalidate(b, doc);
-            return EditorReply(s, b, pos, null);
+            return EditorReply(s, b, pos, greek);
         }
 
         // ColumnHasColoredCells
@@ -974,14 +1053,16 @@ namespace SchetiSalesConvertor.Web.AiPurchases
                     { "date", Formats.DateKey(AiAccParse.Date(d.RawDocDate)) },
                     { "total", (double)d.SumGross },
                 };
-                list.Add(new GridRowDto
+                var row = new GridRowDto
                 {
                     Id = i + 1,
                     V = v,
                     K = k,
                     S = AiGrid.Blob(v),
                     X = new Dictionary<string, object> { { "changed", d.HasOperationOverride } },
-                });
+                };
+                AiGrid.MarkGreek(row, "num", d.DocNumberGreek);
+                list.Add(row);
             }
             return list;
         }

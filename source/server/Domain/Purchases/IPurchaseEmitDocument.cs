@@ -126,15 +126,25 @@ namespace SchetiSalesConvertor.Purchases
         // passes the client's preference.
         public bool ForeignHeaderOnly { get; set; }
 
-        // „Валутни операции" (the foreign OCR lane, 2026-11-16). A document with
-        // a CurrencyAmount writes it in the payable's quantity slot — the amount
-        // in the invoice currency, from which Счетоводство Плюс derives the
-        // exchange rate (EUR amount ÷ currency amount) — under
-        // CurrencyCreditMarker instead of "PN". EUR documents are written as
-        // without it. Off by default, so no other lane's output can change.
+        // „Доставчик неколичествен - валута (PN)" under „Вид Доставчик" (the
+        // foreign OCR lane; «Валутни операции» until 2026-12-03, since
+        // 2026-11-16). A document with a CurrencyAmount writes it in the
+        // payable's quantity slot — the amount in the invoice currency, from
+        // which Счетоводство Плюс derives the exchange rate (EUR amount ÷
+        // currency amount) — under CurrencyCreditMarker. EUR documents are
+        // written as without it. Off by default, so no other lane's output can
+        // change.
         public bool CurrencyOperations { get; set; }
 
         // The payable's marker on a currency document; blank → "PN".
         public string CurrencyCreditMarker { get; set; }
+
+        // The payable's marker — Row 2's credit block, the „Дефиниране на
+        // подсметка" code of the supplier's партида — on every document that
+        // CurrencyOperations does not mark. Blank → "PN", the historical value,
+        // so no lane changes unless it sets this. The foreign OCR lane's
+        // „Доставчик - количество (PV)" passes its code here (2026-12-03). The
+        // cash statement (|2|) keeps "PN".
+        public string CreditMarker { get; set; }
     }
 }

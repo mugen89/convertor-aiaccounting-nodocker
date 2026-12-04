@@ -21,6 +21,9 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         public string DocumentIndex { get; set; }   // A
         public string DocCode { get; set; }          // C (Scheti doctype code)
         public string DocNumber { get; set; }        // D
+        // Web, 2026-12-03: D as it came when it had Greek letters (DocNumber
+        // carries them in Latin) — the header line's, like DocNumber. Null otherwise.
+        public string DocNumberGreek { get; set; }
         public string RawDocDate { get; set; }       // E
         public string TaxPeriod { get; set; }        // H
         public string SupplierVat { get; set; }      // J
@@ -318,6 +321,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
             DocumentIndex  = AiAccParse.Norm(line.GroupIndex);
             DocCode        = line.DocCode;
             DocNumber      = line.DocNumber;
+            DocNumberGreek = line.DocNumberGreek;   // web, 2026-12-03
             RawDocDate     = line.RawDocDate;
             TaxPeriod      = line.TaxPeriod;
             SupplierName   = line.SupplierName;
