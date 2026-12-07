@@ -13,12 +13,12 @@ namespace SchetiSalesConvertor.Web.Rates
     // need the amounts in the original currency, which its file does not have).
     //
     // The engine is the Microinvest spin-off's (Microinvest SpinOff/src/
-    // MicroinvestConvert.Core/Exchange, 1.2.0–1.2.2): the same source
-    // (kik-info.com — the rates of БНБ; since 2026 the ECB's reference rates of
-    // the euro), the same reading of its page and the same calendar. Brought
-    // over in this project's style and kept to C# 12 / .NET 8 (no Lock type),
-    // because the live installation runs .NET 8. The store is PostgreSQL
-    // (core schema, RateStore) instead of the spin-off's SQLite.
+    // MicroinvestConvert.Core/Exchange, 1.2.0–1.2.2): the same calendar and the
+    // same updater. Brought over in this project's style and kept to C# 12 /
+    // .NET 8 (no Lock type), because the live installation runs .NET 8. The
+    // store is PostgreSQL (core schema, RateStore) instead of the spin-off's
+    // SQLite. The tables come from БНБ's own site since 2026-12-07 (BnbSource):
+    // the rates of БНБ, since 2026 the ECB's reference rates of the euro.
     //
     // What a rate is: units of the currency for ONE euro, as the ECB publishes it
     // (USD 1.1648 on a day). AI Accounting converts by DIVIDING by it on the date

@@ -49,7 +49,7 @@ namespace SchetiSalesConvertor.Web.Rates
         private static DateTime? _lastCheck;
         private static ILogger _log;
 
-        public static IRateSource Source { get; set; } = new KikInfoSource();
+        public static IRateSource Source { get; set; } = new BnbSource();
         public static IRateStore Store => RateStore.Instance;
 
         // ----- Bulgarian time -----

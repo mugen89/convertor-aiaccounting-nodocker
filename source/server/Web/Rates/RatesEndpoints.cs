@@ -42,7 +42,7 @@ namespace SchetiSalesConvertor.Web.Rates
                 if (v.Lines.Count == 0) throw new ApiException("Няма курсове за записване.", Title);
                 var notes = new List<string>();
                 if (v.Note.Length > 0) notes.Add(v.Note);
-                notes.Add("Източник: " + RatesService.Source.Name + " – курсовете на БНБ, от 2026 г. референтните курсове на ЕЦБ. Записано на " +
+                notes.Add("Източник: " + RatesService.Source.Name + ", от 2026 г. референтните курсове на ЕЦБ. Записано на " +
                           RatesService.Now.ToString("dd.MM.yyyy HH:mm", Inv) + " от Scheti.");
                 notes.Add("„За 1 евро“ са единиците валута за едно евро. „Евро за единица“ е обратното. В почивни дни важи последният публикуван курс („Курс от“).");
                 byte[] bytes = RatesWorkbook.Build(v.Title, notes, v.Lines);

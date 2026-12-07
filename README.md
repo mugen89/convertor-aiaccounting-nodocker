@@ -32,7 +32,7 @@ Docker: the `convertor-aiaccounting-docker` repository.)
 ## 1. What you need
 
 - A server: **Ubuntu 24.04 LTS x64** recommended (the install script targets it); 2 vCPU, 2–4 GB RAM, 20 GB disk plus backups.
-- Root (sudo), outbound internet.
+- Root (sudo), outbound internet — among others HTTPS to `www.bnb.bg`: „Валутни курсове“ downloads the exchange rates from БНБ's site.
 - To go online through Cloudflare: a Cloudflare account with the domain's DNS on Cloudflare.
 
 What runs on the server: the **ASP.NET Core 9 runtime**, **PostgreSQL 17**

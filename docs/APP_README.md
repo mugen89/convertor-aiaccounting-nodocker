@@ -158,9 +158,11 @@ carries the code. Code: `server/Domain/Sales/DocTypeNomenclature.cs`,
 `/api/account/doc-types`, `client/src/components/DocTypesDialog.tsx`.
 
 **„Валутни курсове"** (since 2026-12-06). The exchange rates — БНБ's, since
-2026 the ECB's euro reference rates — taken from kik-info.com one table per day
-(a weekend or holiday gets the last table before it), the Microinvest spin-off's
-engine ported unchanged in what it reads and keeps. Stored once for the whole
+2026 the ECB's euro reference rates — taken from БНБ's own site (bnb.bg, since
+2026-12-07: one small XML file per day, the download of its search by date). A
+weekend or holiday gets the last table before it: BNB has none for such a day, so
+the day before is asked. The calendar and the updater are the Microinvest
+spin-off's engine. Stored once for the whole
 installation in the `core` schema (`rate_tables`, `rates`, `rate_days`,
 `rate_currencies`). Every signed-in account has the page (`/rates`, „Курсове" in
 the top bar and the account menu): all currencies on a date, or one currency

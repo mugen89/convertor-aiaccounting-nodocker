@@ -26,7 +26,7 @@ namespace SchetiSalesConvertor.Web.Rates
         public static readonly RateStore Instance = new RateStore();
 
         public const string Schema = @"
--- exchange rates (Web/Rates, 2026-12-06): kik-info.com's tables — БНБ, since 2026 the ECB's
+-- exchange rates (Web/Rates, 2026-12-06): БНБ's tables (bnb.bg) — since 2026 the ECB's reference rates of the euro
 CREATE TABLE IF NOT EXISTS rate_tables (
     date     DATE        PRIMARY KEY,               -- the day the table itself says it is for
     currency TEXT        NOT NULL,                  -- EUR, or BGN before 2026

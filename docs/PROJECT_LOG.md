@@ -10,6 +10,68 @@ is still open. Newest entries first. Setup and moving the projects:
 
 ---
 
+## 2026-12-07 (6) — „Валутни курсове“ from БНБ's own site (bnb.bg)
+
+The exchange rates are now taken from the official source, БНБ's own site. Nothing else changes: the calendar,
+the updater, the store, its tables, and what the pages, the export and „Вид Клиент“ get from them.
+
+- **What BNB offers.** The page „Валутни курсове на чуждестранни валути“
+  (`https://www.bnb.bg/Statistics/StExternalSector/StExchangeRates/StERForeignCurrencies/index.htm`) has a search
+  by date; its own download (`?downloadOper=true&group1=first&firstDays=DD&firstMonths=MM&firstYear=YYYY&search=true&showChart=false&showChartButton=false&type=XML`)
+  is one small file per day (~9 KB, UTF-8 with a BOM): `ROWSET` of `ROW` — the first (`GOLD` 0) is the header
+  (`TITLE` with the date, the words over the columns), every currency a `ROW` with `GOLD` 1 (`CODE`, `NAME_`,
+  `RATE`, `REVERSERATE`, `CURR_DATE`), the gold `GOLD` 2. Since 01.01.2026 the ECB's rates — units for one euro,
+  no units column; before that the lev's — leva for `RATIO` units (1 … 100000), back to 2000 and earlier (the
+  rouble is „n/a“ since 2022). A day without a table — a weekend, a Bulgarian holiday, a day not out yet — gets
+  BNB's page „Няма данни по избраните критерии“ (HTTP 200). The period search is no use here: three months at
+  most, not across 31.12.2025, one currency.
+- **What changed:** `server/Web/Rates/BnbSource.cs` (new: `BnbSource` — the requests, `BnbFile` — the reading) in
+  place of the previous source's page reader (removed); `RatesService.Source`; the page's „Източник:“
+  (`Source.Name` = „БНБ (bnb.bg)“) and the export's line („Източник: БНБ (bnb.bg), от 2026 г. референтните курсове
+  на ЕЦБ. Записано на …“); comments in `RateModel.cs` / `RateStore.cs` (in the schema only its SQL comment).
+  Docs: `APP_README.md`, `HANDOFF.md` §7 and this package's README §1 (outbound HTTPS to `www.bnb.bg`). No
+  database change.
+  - **The table in force.** The engine wants, for every day, the table in force that day (a Sunday has Friday's,
+    a holiday the last one before it). BNB answers only for the day of a table, so `BnbSource` asks the day
+    before on „Няма данни“, back to 14 days (Christmas with a weekend and a moved holiday is six).
+  - **Strict, as before:** the file must be of the asked day (every row's `CURR_DATE` too); leva or euro by the
+    header's own words („Лева (BGN)“ / „Чуждестранна валута за едно евро“), and they must agree with the date
+    (euro from 01.01.2026); the reverse rate must fit the rate; the sanity ranges (DKK, CZK, HUF, JPY) — for a
+    leva table through 1.95583, because BNB's leva tables have no row for the euro. The XML is read with DTDs
+    prohibited and no resolver.
+  - **Paced.** BNB's site protects itself against bursts: a test copy that asked four at a time (~13 requests a
+    second) got ~270 files in ~20 s, then the whole site refused that machine for about four minutes („This page
+    can't be displayed … The incident ID is …“, HTTP 200). So `BnbSource` sends one request at a time, one second
+    after the previous answer — a year is ~260 requests, some five minutes; the daily update is a handful. The
+    refusal page is recognised: the admin reads „Сайтът на БНБ (bnb.bg) временно отказва заявките на този
+    сървър…“, and for 20 minutes no request goes out (the running download's remaining pages fail at once; the
+    daily update tries again at its next check).
+- **Verified:**
+  - BNB against the 233 tables of 01.01–06.12.2026 the office installation had taken before: every date, currency,
+    unit and rate the same — 6,757 of 6,757. The stored reverse rates differ only for IDR and KRW (rounded to six
+    decimals before); nothing shows them — the pages compute 1 ÷ rate. No table on any of the 98 weekend days nor
+    on the nine weekday holidays (02.01, 03.03, 10.04, 13.04, 01.05, 06.05, 25.05, 07.09, 22.09) — exactly the
+    days the installation maps to an earlier table.
+  - The reader compiled outside the app — C# 12 on .NET 9 (Windows) and on .NET 8 (`sdk:8.0`, Linux) — on the 340
+    saved files: the 233 tables, 107 „no data“, none refused; the leva files of 2000, 2010, 2020 and 2025 read as
+    leva tables (DKK 7.4429 per euro in 2000). Live, the step back: a Monday before the day's publication → the
+    Friday in 4 requests, a Sunday → Friday (3), 02.01.2026 → 01.01 (2), Easter Monday 13.04.2026 → 09.04 (5),
+    28.12.2025 → 23.12.2025 in leva (6), 01.01.2000 → 30.12.1999 (3; USD 1.0046 per euro, the ECB's rate at the
+    end of 1999). Against a fake site serving the saved files: four asked at once go one at a time ~1.05 s
+    apart; after the refusal page the next days fail without a request.
+  - The app on a test copy with its own empty database: its first update took all of 2026 — 233 tables, 340
+    days — the same as the office installation's in every table, rate and the table of every day. Then an
+    earlier starting date and „Пълно изтегляне“ (through the admin's API): from 01.10.2025, 92 days in 91 s,
+    nothing refused; 15.12.2025 shows USD 1.1753 / JPY 182.32 per euro from the leva table, 24.12 and 28.12.2025
+    „Важи курсът от 23.12.2025.“, 31.12.2025 → 30.12.2025, 02.01.2026 → 01.01.2026. `tools/rates-flows.mjs`
+    **64/64** and the browser check of the rates pages (as an admin) passed against it.
+- **The tables already downloaded stay** (the same numbers); nothing to do on an installation that has them.
+
+**In this package** since 2026-12-07 (`main`). On the live server (`ai-acc-version`) the exchange rates need
+**outbound HTTPS to `www.bnb.bg`** — nothing else: no new URLs, no database change. No C# newer than 12. It runs on the office installation since the same day.
+
+---
+
 ## 2026-12-07 (5) — This package brought up to date (`main`): the six entries below
 
 - **`source/`** — the changes of 2026-12-06 („Валутни курсове“; Чуждестранни разходи: a code only with a
@@ -22,7 +84,7 @@ is still open. Newest entries first. Setup and moving the projects:
   `wwwroot/index.html` and the page bundles change, two bundles are new (the rates page, an icon); every other file
   is byte-identical to the 2026-12-04 build.
 - **`docs/`** — `APP_README.md` and this log, cleaned as before (no client names).
-- **What the server needs now:** **outbound HTTPS to `kik-info.com`** for the exchange rates (one page per day;
+- **What the server needs now:** **outbound HTTPS to `www.bnb.bg`** for the exchange rates (since 2026-12-07 (6); one file per day;
   the requests carry the date and a generic user agent only). The daily update runs at 05:00 Bulgarian time by
   default (Администрация → Валутни курсове) in every running copy of the app — a test copy on the same database
   downloads too, so stop it after the test. The four rate tables appear by themselves in `core`
@@ -453,7 +515,7 @@ in EUR  2026-12-03  …|D602|1||-50|-1|K4011|PV|$|-50||
 The exchange rates — БНБ's, since 2026 the ECB's euro reference rates — kept once for the whole installation, an
 admin tab to look after them, and a page with an Excel export for every account. The README has the summary.
 
-- **The engine is the spin-off's** (`Microinvest SpinOff`, 1.2.x), ported: kik-info.com, the date in the page's
+- **The engine is the spin-off's** (`Microinvest SpinOff`, 1.2.x), ported (the tables: БНБ's own site since 2026-12-07 (6)): the date in the table's
   title decides; a weekend takes Friday's table, a holiday the last one before it, settled once a later table
   exists; the newest day is asked first; 4 pages at a time, 3 attempts each, given up after 4 failures in a row; a
   table dated after the asked day is refused; the spin-off's sanity ranges (DKK, CZK, HUF, JPY; a BGN table must
@@ -487,7 +549,7 @@ admin tab to look after them, and a page with an Excel export for every account.
 
 | Part | Where |
 |------|-------|
-| Model, calendar, the source and its page reader, the downloader | `server/Web/Rates/{RateModel.cs,KikInfoSource.cs,RateUpdater.cs}` (new) |
+| Model, calendar, the source and its page reader, the downloader | `server/Web/Rates/{RateModel.cs,RateUpdater.cs}` (new; the source: `BnbSource.cs` since 2026-12-07 (6)) |
 | The store; its tables in `CoreDb.Initialize` | `server/Web/Rates/RateStore.cs` (new), `server/Web/Auth/CoreDb.cs` |
 | The settings, the 30-minute check, „Пълно изтегляне“, the state | `server/Web/Rates/RatesService.cs` (new), `server/Program.cs` |
 | The endpoints, the workbook | `server/Web/Rates/{RatesEndpoints.cs,RatesWorkbook.cs}` (new) |
@@ -552,7 +614,7 @@ afterwards — a test copy runs the daily update too.
 
 **In this package** since 2026-12-07 (`main`). On the live server (`ai-acc-version`: .NET 8, the sub-path) it
 needs **new URLs** under the sub-path — the page `/rates`, `/api/rates/{info,view,export}`, `/api/admin/rates`
-(+ `/pull`, `/stop`) — and **outbound HTTPS** from that server to `kik-info.com`; nothing for the database (the
+(+ `/pull`, `/stop`) — and **outbound HTTPS** from that server to `www.bnb.bg` (since 2026-12-07 (6)); nothing for the database (the
 tables appear by themselves). No C# newer than 12.
 
 ---
