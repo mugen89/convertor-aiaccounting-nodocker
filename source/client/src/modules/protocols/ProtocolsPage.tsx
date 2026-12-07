@@ -20,6 +20,7 @@ import {
   Undo2,
   UserX,
 } from 'lucide-react';
+import { DateInput } from '@/components/DateInput';
 import { DataGrid, type GridHandle, type SelectionInfo } from '@/components/grid/DataGrid';
 import type { CellWrite, EditOp, GridColumn, GridRow } from '@/components/grid/types';
 import { Callout } from '@/components/ui';
@@ -477,15 +478,15 @@ export default function ProtocolsPage() {
                 <input type="checkbox" checked={client?.protocolDateFromDoc ?? true} disabled={!client} onChange={(e) => void setProtocolFromDoc(e.target.checked)} />
                 Дата на протокола = документа
               </label>
-              <input
-                type="date"
+              <DateInput
                 className="input sm"
                 value={protoDate}
                 disabled={client?.protocolDateFromDoc ?? true}
-                onChange={(e) => {
-                  setProtoDate(e.target.value);
-                  if (e.target.value) pushUi({ protocolDate: e.target.value });
+                onChange={(v) => {
+                  setProtoDate(v);
+                  if (v) pushUi({ protocolDate: v });
                 }}
+                ariaLabel="Дата на протокола"
               />
             </div>
             <div className="setter">
@@ -500,15 +501,15 @@ export default function ProtocolsPage() {
                 />
                 Счетоводна дата = документа
               </label>
-              <input
-                type="date"
+              <DateInput
                 className="input sm"
                 value={accDate}
                 disabled={accFromDoc}
-                onChange={(e) => {
-                  setAccDate(e.target.value);
-                  if (e.target.value) pushUi({ accountingDate: e.target.value });
+                onChange={(v) => {
+                  setAccDate(v);
+                  if (v) pushUi({ accountingDate: v });
                 }}
+                ariaLabel="Счетоводна дата"
               />
             </div>
             <div className="setter">

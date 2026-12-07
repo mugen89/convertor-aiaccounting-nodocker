@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
+import { DateInput } from '@/components/DateInput';
 import { Modal } from '@/components/ui';
 import type { GridRow } from '@/components/grid/types';
 
@@ -73,7 +74,7 @@ export function RateDateDialog(props: {
         </div>
         <label className="col" style={{ gap: 4 }}>
           <span>Курс към дата за {count(targets.length)}:</span>
-          <input type="date" className="input" style={{ width: 180 }} value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} />
+          <DateInput style={{ width: 180 }} value={date} max={todayIso()} onChange={setDate} ariaLabel="Курс към дата" />
         </label>
         <div className="muted" style={{ fontSize: 12.5 }}>
           По подразбиране курсът е към датата на документа. Ако за избрания ден няма изтеглен курс, документът става проблемен при проверката.
@@ -87,7 +88,7 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-// 20261012 → "2026-10-12" (the <input type="date"> value)
+// 20261012 → "2026-10-12" (the DateInput's value)
 function isoOf(key: number | null | undefined): string {
   if (!key) return '';
   return `${Math.floor(key / 10000)}-${pad(Math.floor(key / 100) % 100)}-${pad(key % 100)}`;

@@ -234,6 +234,10 @@ Details: [`DIARY_COMPARE.md`](DIARY_COMPARE.md).
   protocols amber, foreign teal, AI slate).
 * Desktop tints map to tokens: invalid → `inv`/`--grid-invalid`, ДДС-from-ЕИК → `--grid-vat`,
   folder 0 → `--grid-folder0`, problem rows → `--danger-soft`, duplicates → `--warn-soft`.
+* Dates and times in a box: `DateInput` / `TimeInput` (`components/DateInput.tsx`, 2026-12-07) —
+  dd.mm.yyyy and 24 hours whatever the browser's language, the value ISO (`yyyy-mm-dd`, `''` for none)
+  / `HH:mm`. Never `<input type="date">`, `type="time"` or `datetime-local`: they show the browser's
+  format (12/07/2026, 05:00 AM).
 * Don't modify shared files (`components/**`, `lib/**`, `modules/shared/**`,
   `Web/Infrastructure/**`, `Web/Grid/**`, `Domain/Shims/**`) unless something there is
   actually broken; if you must, keep the change minimal and backwards compatible and

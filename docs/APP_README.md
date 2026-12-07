@@ -161,7 +161,9 @@ carries the code. Code: `server/Domain/Sales/DocTypeNomenclature.cs`,
 2026 the ECB's euro reference rates — taken from БНБ's own site (bnb.bg, since
 2026-12-07: one small XML file per day, the download of its search by date). A
 weekend or holiday gets the last table before it: BNB has none for such a day, so
-the day before is asked. The calendar and the updater are the Microinvest
+the day before is asked. BNB's tables before 01.01.2026 are the lev's (leva for
+the units of a currency): the page and the export show such a day in leva, as BNB
+published it („Единици“, „Лева (BGN)“, „За 1 лев“), a day of 2026 for one euro. The calendar and the updater are the Microinvest
 spin-off's engine. Stored once for the whole
 installation in the `core` schema (`rate_tables`, `rates`, `rate_days`,
 `rate_currencies`). Every signed-in account has the page (`/rates`, „Курсове" in

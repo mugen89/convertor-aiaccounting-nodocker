@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Coins, FileSpreadsheet } from 'lucide-react';
+import { DateInput } from '@/components/DateInput';
 import { downloadFile, moduleApi, type FilePayload } from '@/lib/api';
 import { SiteFooter } from '@/site/SiteFooter';
 
@@ -24,12 +25,18 @@ interface RatesInfo {
   currencies: { code: string; name: string }[];
 }
 
+// A day's rate in its table's terms (2026-12-07): since 01.01.2026 for one
+// euro; before it in leva, БНБ's numbers as published — the other pair null.
 interface RateLine {
   day: string;
   code: string;
   name: string;
-  perEuro: number;
-  euroPer: number;
+  base: 'EUR' | 'BGN';
+  perEuro: number | null;
+  euroPer: number | null;
+  units: number | null;
+  leva: number | null;
+  perLev: number | null;
   published: string;
 }
 
@@ -48,8 +55,9 @@ function fmtDay(iso: string): string {
   return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
 }
 
-/** As many decimals as the number has, at least 4 (for 1 euro) / 6 (the reverse). */
-function fmtRate(n: number, min: number): string {
+/** As many decimals as the number has, at least 4 (for 1 euro) / 6 (the reverse); БНБ's leva numbers with none added (0). */
+function fmtRate(n: number | null, min: number): string {
+  if (n == null) return '';
   return n.toLocaleString('bg-BG', { minimumFractionDigits: min, maximumFractionDigits: Math.max(min, 10), useGrouping: true });
 }
 
@@ -126,6 +134,9 @@ export default function RatesPage() {
 
   const day = view === 'day';
   const lines = data?.lines ?? [];
+  // the columns of the eras the lines are in
+  const inLeva = lines.some((l) => l.base === 'BGN');
+  const inEuro = lines.some((l) => l.base !== 'BGN');
 
   return (
     <div className="hub">
@@ -133,8 +144,9 @@ export default function RatesPage() {
         <header className="hub-head">
           <h1>Валутни курсове</h1>
           <p className="lead">
-            Курсовете на БНБ (от 2026 г. — референтните курсове на ЕЦБ) — колко единици валута струва едно евро. В почивни дни важи последният
-            публикуван курс. Изтеглят се ежедневно; таблицата може да се изнесе в Excel за проверка.
+            Курсовете на БНБ. От 01.01.2026 — колко единици валута струва едно евро (референтните курсове на ЕЦБ); до 31.12.2025 — в лева,
+            както ги е обявила БНБ: колко лева струват посочените единици валута. В почивни дни важи последният публикуван курс. Изтеглят се
+            ежедневно; таблицата може да се изнесе в Excel за проверка.
           </p>
         </header>
 
@@ -164,14 +176,13 @@ export default function RatesPage() {
                     <button className="btn sm icon" title="Предишният ден" aria-label="Предишният ден" onClick={() => setDate((d) => shiftDay(d, -1))}>
                       <ChevronLeft />
                     </button>
-                    <input
-                      className="input"
-                      type="date"
+                    <DateInput
                       min={info.first ?? undefined}
                       max={info.today}
                       value={date}
-                      onChange={(e) => e.target.value && setDate(e.target.value)}
+                      onChange={(v) => v && setDate(v)}
                       style={{ width: 160 }}
+                      ariaLabel="Дата"
                     />
                     <button
                       className="btn sm icon"
@@ -218,12 +229,29 @@ export default function RatesPage() {
                       <th>Дата</th>
                       <th>Код</th>
                       <th>Валута</th>
-                      <th className="num" title="Колко единици валута са едно евро">
-                        За 1 евро
-                      </th>
-                      <th className="num" title="Колко евро е една единица валута">
-                        Евро за единица
-                      </th>
+                      {inLeva && (
+                        <>
+                          <th className="num" title="До 31.12.2025: за колко единици валута е курсът">
+                            Единици
+                          </th>
+                          <th className="num" title="До 31.12.2025: колко лева са единиците валута — курсът на БНБ">
+                            Лева (BGN)
+                          </th>
+                          <th className="num" title="До 31.12.2025: колко единици валута е един лев — обратният курс на БНБ">
+                            За 1 лев
+                          </th>
+                        </>
+                      )}
+                      {inEuro && (
+                        <>
+                          <th className="num" title="Колко единици валута са едно евро">
+                            За 1 евро
+                          </th>
+                          <th className="num" title="Колко евро е една единица валута">
+                            Евро за единица
+                          </th>
+                        </>
+                      )}
                       <th title="В почивни дни важи последният публикуван курс">Курс от</th>
                     </tr>
                   </thead>
@@ -235,8 +263,19 @@ export default function RatesPage() {
                           <b>{l.code}</b>
                         </td>
                         <td>{l.name}</td>
-                        <td className="num">{fmtRate(l.perEuro, 4)}</td>
-                        <td className="num">{fmtRate(l.euroPer, 6)}</td>
+                        {inLeva && (
+                          <>
+                            <td className="num">{fmtRate(l.units, 0)}</td>
+                            <td className="num">{fmtRate(l.leva, 0)}</td>
+                            <td className="num">{fmtRate(l.perLev, 0)}</td>
+                          </>
+                        )}
+                        {inEuro && (
+                          <>
+                            <td className="num">{fmtRate(l.perEuro, 4)}</td>
+                            <td className="num">{fmtRate(l.euroPer, 6)}</td>
+                          </>
+                        )}
                         <td className={l.published !== l.day ? 'muted' : undefined}>{fmtDay(l.published)}</td>
                       </tr>
                     ))}

@@ -22,6 +22,7 @@ import {
   UserX,
   X,
 } from 'lucide-react';
+import { DateInput } from '@/components/DateInput';
 import { DataGrid, type GridHandle, type SelectionInfo } from '@/components/grid/DataGrid';
 import type { CellWrite, EditOp, GridColumn, GridRow } from '@/components/grid/types';
 import { Callout, LockToggle } from '@/components/ui';
@@ -569,14 +570,7 @@ export default function PurchasesPage() {
 
           <div className="setter">
             <span className="slabel">Сч. дата:</span>
-            <input
-              type="date"
-              className="input sm"
-              style={{ width: 132 }}
-              value={accDate}
-              disabled={accMode !== 'fixed'}
-              onChange={(e) => setAccDate(e.target.value)}
-            />
+            <DateInput className="input sm" style={{ width: 132 }} value={accDate} disabled={accMode !== 'fixed'} onChange={setAccDate} ariaLabel="Сч. дата" />
             <select className="select sm" value={accMode} onChange={(e) => setAccMode(e.target.value)}>
               {ACCDATE_MODES.map((m) => (
                 <option key={m.value} value={m.value}>

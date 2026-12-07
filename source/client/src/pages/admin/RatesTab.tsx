@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, Coins, Download, Save, Square } from 'lucide-react';
+import { DateInput, TimeInput } from '@/components/DateInput';
 import { Callout, Field } from '@/components/ui';
 import { ui } from '@/lib/ui';
 import { adminApi, fmtDate } from './types';
@@ -101,13 +102,13 @@ export function RatesTab() {
           <h3>Изтегляне на курсовете</h3>
         </header>
         <p className="small muted" style={{ margin: 0 }}>
-          Курсовете на БНБ (от 2026 г. — референтните курсове на ЕЦБ за еврото) се изтеглят от {r.source} — по една таблица за ден, като
+          Курсовете на БНБ (до 31.12.2025 — на лева, от 2026 г. — референтните курсове на ЕЦБ за еврото) се изтеглят от {r.source} — по една таблица за ден, като
           в почивните дни важи последната публикувана. Пазят се в базата, общи за всички акаунти: „Валутни курсове“ ги показва и изнася в
           Excel, а конверторите ще ги ползват за сумите в оригиналната валута.
         </p>
         <div className="row wrap" style={{ gap: 18, alignItems: 'flex-end' }}>
           <Field label="Начална дата" hint={`по подразбиране ${fmtDate(r.defaults.from)} — курсовете се изтеглят от тази дата досега`}>
-            <input className="input" type="date" min="2000-01-01" max={r.today} value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 170 }} />
+            <DateInput min="2000-01-01" max={r.today} value={from} onChange={setFrom} style={{ width: 170 }} ariaLabel="Начална дата" />
           </Field>
         </div>
         <div className="row wrap" style={{ gap: 18, alignItems: 'flex-end' }}>
@@ -116,7 +117,7 @@ export function RatesTab() {
             <span>Ежедневно обновяване</span>
           </label>
           <Field label="Час" hint={`по подразбиране ${r.defaults.time}`}>
-            <input className="input" type="time" step={60} value={time} disabled={!auto} onChange={(e) => setTime(e.target.value)} style={{ width: 120 }} />
+            <TimeInput value={time} disabled={!auto} onChange={setTime} style={{ width: 120 }} ariaLabel="Час" />
           </Field>
         </div>
         <p className="small muted" style={{ margin: 0 }}>

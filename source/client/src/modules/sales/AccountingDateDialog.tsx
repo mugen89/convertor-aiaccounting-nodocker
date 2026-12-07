@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { DateInput } from '@/components/DateInput';
 import { Modal } from '@/components/ui';
 import { salesApi } from './SalesPage';
 import type { RowsReply } from './types';
@@ -78,7 +79,7 @@ export function AccountingDateDialog({
     >
       <div className="col" style={{ gap: 12 }}>
         <div>Изберете дата на осчетоводяване за {n === 1 ? '1 ред' : `${n} реда`}:</div>
-        <input type="date" className="input" style={{ width: 180 }} value={date} onChange={(e) => setDate(e.target.value)} />
+        <DateInput style={{ width: 180 }} value={date} onChange={setDate} ariaLabel="Дата на осчетоводяване" />
         {effect && (
           <div
             style={{

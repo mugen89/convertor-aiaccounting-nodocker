@@ -15,6 +15,7 @@ import {
   Search,
   TableProperties,
 } from 'lucide-react';
+import { DateInput } from '@/components/DateInput';
 import { LockToggle, pickFiles } from '@/components/ui';
 import { DataGrid } from '@/components/grid/DataGrid';
 import type { GridColumn, GridRow } from '@/components/grid/types';
@@ -545,15 +546,14 @@ export default function AiProtocolsPage() {
                 />
                 Сч. дата = дата на протокола
               </label>
-              <input
-                type="date"
-                className="input"
+              <DateInput
                 style={{ width: 150 }}
                 disabled={settings.accDateEqualsProtocolDate}
                 value={settings.fixedAccDate}
-                onChange={(e) => {
-                  if (e.target.value) change({ fixedAccDate: e.target.value }, true);
+                onChange={(v) => {
+                  if (v) change({ fixedAccDate: v }, true);
                 }}
+                ariaLabel="Счетоводна дата"
               />
             </div>
             <div className="hint">(попълнена колона „ДАТА“ във файла има предимство)</div>

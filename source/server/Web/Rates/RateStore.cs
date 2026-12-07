@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS rate_currencies (
             var table = Load(published.Value);
             if (table == null) return new List<RateLine>();
             return table.Rows.Values.OrderBy(r => r.Code, StringComparer.Ordinal)
-                        .Select(r => new RateLine(day.Date, r.Code, r.Name, r.PerEuro(table.Currency), published.Value))
+                        .Select(r => new RateLine(day.Date, r.Code, r.Name, table.Currency, r.Units, r.Rate, r.Reverse, published.Value))
                         .ToList();
         }
 
@@ -167,10 +167,8 @@ ORDER BY d.day;";
                 cmd.Parameters.Add(DateParam("@to", to));
                 using (var r = cmd.ExecuteReader())
                     while (r.Read())
-                    {
-                        var row = new RateRow(code, r.GetString(6), r.GetDecimal(3), r.GetDecimal(4), r.GetDecimal(5));
-                        list.Add(new RateLine(r.GetDateTime(0).Date, code, row.Name, row.PerEuro(r.GetString(2)), r.GetDateTime(1).Date));
-                    }
+                        list.Add(new RateLine(r.GetDateTime(0).Date, code, r.GetString(6), r.GetString(2),
+                                              r.GetDecimal(3), r.GetDecimal(4), r.GetDecimal(5), r.GetDateTime(1).Date));
             }
             return list;
         }
@@ -302,8 +300,21 @@ ORDER BY d.day;";
         }
     }
 
-    // The rate of a currency on a day, as the pages and the export show it.
-    //   PerEuro   — units of it for one euro;
+    // The rate of a currency on a day, as the pages and the export show it: in
+    // the terms of its table, as БНБ published it (2026-12-07, the owner: the
+    // euro came on 01.01.2026, the days before it are against the lev — the
+    // page had shown them for one euro, worked out through 1.95583, numbers БНБ
+    // never published). The conversions take ExchangeRate (Find), not this.
+    //   Base      — EUR (since 2026) or BGN (before);
+    //   Units     — how many units of the currency the rate is for (in euro: 1);
+    //   Rate      — EUR: units of the currency for one euro; BGN: leva for the units;
+    //   Reverse   — БНБ's reverse rate as published: BGN — units for one lev
+    //               (the page shows it); EUR — euro for one unit (the page
+    //               shows 1 / Rate, as before);
     //   Published — the day of the table it is from.
-    public sealed record RateLine(DateTime Day, string Code, string Name, decimal PerEuro, DateTime Published);
+    public sealed record RateLine(DateTime Day, string Code, string Name, string Base, decimal Units, decimal Rate,
+                                  decimal Reverse, DateTime Published)
+    {
+        public bool InLeva => Base == Currencies.Lev;
+    }
 }

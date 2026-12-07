@@ -25,6 +25,9 @@ namespace SchetiSalesConvertor.Web.Rates
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string Title = "Валутни курсове";
 
+        // Under a day or a period that has days before the euro (2026-12-07).
+        private const string LevaNote = "До 31.12.2025 курсовете са в лева (BGN), както ги е обявила БНБ.";
+
         public static void MapRates(this IEndpointRouteBuilder app)
         {
             var g = app.MapGroup("/api/rates");
@@ -42,9 +45,13 @@ namespace SchetiSalesConvertor.Web.Rates
                 if (v.Lines.Count == 0) throw new ApiException("Няма курсове за записване.", Title);
                 var notes = new List<string>();
                 if (v.Note.Length > 0) notes.Add(v.Note);
-                notes.Add("Източник: " + RatesService.Source.Name + ", от 2026 г. референтните курсове на ЕЦБ. Записано на " +
-                          RatesService.Now.ToString("dd.MM.yyyy HH:mm", Inv) + " от Scheti.");
-                notes.Add("„За 1 евро“ са единиците валута за едно евро. „Евро за единица“ е обратното. В почивни дни важи последният публикуван курс („Курс от“).");
+                notes.Add("Източник: " + RatesService.Source.Name + " — до 31.12.2025 курсовете на лева, от 2026 г. референтните курсове на ЕЦБ. " +
+                          "Записано на " + RatesService.Now.ToString("dd.MM.yyyy HH:mm", Inv) + " от Scheti.");
+                if (v.Lines.Any(l => l.InLeva))
+                    notes.Add("„Лева (BGN)“ са левовете за посочените „Единици“ валута. „За 1 лев“ е обратният курс на БНБ — колко единици валута е един лев.");
+                if (v.Lines.Any(l => !l.InLeva))
+                    notes.Add("„За 1 евро“ са единиците валута за едно евро. „Евро за единица“ е обратното.");
+                notes.Add("В почивни дни важи последният публикуван курс („Курс от“).");
                 byte[] bytes = RatesWorkbook.Build(v.Title, notes, v.Lines);
                 return Reply.Ok(new { fileName = v.FileName + ".xlsx", mime = RatesWorkbook.Mime, base64 = Convert.ToBase64String(bytes) });
             });
@@ -146,6 +153,7 @@ namespace SchetiSalesConvertor.Web.Rates
                 v.Note = published == null ? "За този ден няма изтеглен курс."
                        : published.Value != day.Date ? "Важи курсът от " + published.Value.ToString("dd.MM.yyyy", Inv) + "."
                        : "";
+                if (v.Lines.Any(l => l.InLeva)) v.Note = (v.Note + " " + LevaNote).Trim();
                 return v;
             }
 
@@ -169,7 +177,8 @@ namespace SchetiSalesConvertor.Web.Rates
             string dates = period.From.ToString("dd.MM.yyyy", Inv) + " – " + period.To.ToString("dd.MM.yyyy", Inv);
             string all = period.Days == 1 ? "1 ден" : period.Days + " дни";
             v.Note = dates + ": " + (v.Lines.Count == period.Days ? all : v.Lines.Count + " от " + all)
-                   + (view == "3m" ? ", 3 месеца назад от последния курс." : view == "3cm" ? ", 3 календарни месеца до последния курс." : ".");
+                   + (view == "3m" ? ", 3 месеца назад от последния курс." : view == "3cm" ? ", 3 календарни месеца до последния курс." : ".")
+                   + (v.Lines.Any(l => l.InLeva) ? " " + LevaNote : "");
             v.FileName = "Курсове " + c + " " + period.From.ToString("dd.MM.yyyy", Inv) + "-" + period.To.ToString("dd.MM.yyyy", Inv);
             return v;
         }
@@ -181,13 +190,19 @@ namespace SchetiSalesConvertor.Web.Rates
                 title = v.Title,
                 note = v.Note,
                 fileName = v.FileName,
+                // each line in its table's terms: since 2026 for one euro; before
+                // it in leva, БНБ's numbers as published (the other pair null)
                 lines = v.Lines.Select(l => new
                 {
                     day = l.Day.ToString("yyyy-MM-dd", Inv),
                     code = l.Code,
                     name = l.Name,
-                    perEuro = l.PerEuro,
-                    euroPer = Math.Round(1m / l.PerEuro, 10),
+                    @base = l.Base,
+                    perEuro = l.InLeva ? (decimal?)null : l.Rate,
+                    euroPer = l.InLeva ? (decimal?)null : Math.Round(1m / l.Rate, 10),
+                    units = l.InLeva ? l.Units : (decimal?)null,
+                    leva = l.InLeva ? l.Rate : (decimal?)null,
+                    perLev = l.InLeva ? l.Reverse : (decimal?)null,
                     published = l.Published.ToString("yyyy-MM-dd", Inv),
                 }).ToList(),
             };

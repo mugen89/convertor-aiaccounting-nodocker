@@ -10,6 +10,67 @@ is still open. Newest entries first. Setup and moving the projects:
 
 ---
 
+## 2026-12-07 (7) — „Валутни курсове“: the days before the euro in leva, as БНБ published them; every date field dd.mm.yyyy
+
+Two requests from the users of the rates page: Bulgaria took the euro on 01.01.2026, so the days before it are
+against the lev and should be shown so — the page showed them for one euro, which read as a strange conversion;
+and every date should be entered and shown as dd.mm.yyyy, the format the users know — the date boxes showed the
+browser's own format (mm/dd/yyyy in an English browser).
+
+- **The days before the euro.** BNB's tables before 01.01.2026 are the lev's: „Лева (BGN)“ is leva for the units
+  („За единица валута“, 1 … 100000), „Обратен курс: за един лев“ the units for one lev. From 2026 they are
+  „Чуждестранна валута за едно евро“ and „Евро за единица чуждестранна валута“, so the rate column turns round at
+  the change. The store keeps every table as published — e.g. USD on 30.12.2025 1.66355 / 0.601124 — but the page
+  and the Excel export showed every day for one euro, a leva day worked out through 1.95583 (USD 1.175697 per
+  euro, a number BNB never published). Now a day before 2026 is shown in leva: „Единици | Лева (BGN) | За 1 лев“
+  with BNB's own numbers, as written (six significant digits, no zeros added); a day of 2026 keeps „За 1 евро |
+  Евро за единица“ unchanged. A period across 01.01.2026 (one currency, every day) has both pairs, each row filling
+  its own. The note under the heading says „До 31.12.2025 курсовете са в лева (BGN), както ги е обявила БНБ.“; the
+  export has the columns of the eras it holds, explains each pair, and its source line is „Източник: БНБ (bnb.bg) —
+  до 31.12.2025 курсовете на лева, от 2026 г. референтните курсове на ЕЦБ.“
+  - Code: `RateLine` (`server/Web/Rates/RateStore.cs`) carries the table's base, units, rate and BNB's reverse
+    instead of a rate per euro; `RatesEndpoints.cs` (each line of `/api/rates/view`: `base`; `perEuro` / `euroPer`
+    for a day in euro, `units` / `leva` / `perLev` for a day in leva, the other pair null; the notes);
+    `RatesWorkbook.cs` (the columns of the eras present; the leva numbers in General, so a cell shows what BNB
+    wrote); `client/src/pages/Rates.tsx` (the columns per era, the lead text); the admin tab's text. No database
+    change.
+  - **The conversions are unchanged.** „Вид Клиент“, the only converter that uses the rates, takes
+    `ExchangeRate` (`RateStore.Find` → units per euro). The export's amounts are in euro, so euro × units per euro
+    is the right sum on a day of 2025 too: the leva rate through 1.95583 gives what the leva rate gives on the
+    sum in leva.
+- **Dates dd.mm.yyyy.** An `<input type="date">` shows the browser's own format (12/07/2026 in an English
+  Chrome), an `<input type="time">` 05:00 AM. New `client/src/components/DateInput.tsx` (a new shared component;
+  its styles are added to `client/src/styles/components.css`, nothing existing changed):
+  - `DateInput` — a text box in dd.mm.yyyy (it also reads 7.12.2026, 07/12/2026, 07122026 and 2026-12-07) with
+    a calendar of its own: Monday first, Bulgarian months, month and year lists, „Днес“, at page level like the
+    other popups. The value stays ISO (`''` for none), so no caller's logic and no API changed. A whole valid date
+    is passed on as it is typed; a wrong one is framed red, and the box shows the value again when it is left.
+    Escape closes the calendar first, wherever the focus is, and a dialog only after it.
+  - `TimeInput` — HH:mm, 24 hours.
+  - Used by every date field of the app: „Валутни курсове“ (the date) and the admin's tab (the starting date and
+    the hour); Активност (от / до); the user's card (активен от / до); Новини (the publish date and hour — was a
+    `datetime-local`); the converters' setters — Разходи (Сч. дата), Протоколи (дата на протокола, счетоводна
+    дата), Чуждестранни документи (Сч. дата пок. / прот.), Приходи (Дата на осчетоводяване…), „Счетоводство Плюс -
+    Протоколи“ (счетоводна дата) and „Курс към дата…“. No native date or time box is left. A rule for the
+    future in `PORTING_GUIDE.md` §6.
+- **Verified** on the office build, on a test copy with its own database (the rate tables copied, so nothing was
+  downloaded): `tools/rates-flows.mjs` **75/75** (11 new: 30.12.2025 has all 29 currencies in leva, USD 1 =
+  1.66355 лв. / 0.601124 за 1 лев, JPY for 100 units, leva × „за 1 лев“ ÷ units ≈ 1 on every line; USD over every
+  day: the days in leva, then those in euro; the exports' columns); the browser check of the rates pages as an
+  admin **37/37** (the date as dd.mm.yyyy; a typed 30.12.2025 → the leva columns and the note; 31.02.2026 framed
+  and put back; the calendar — Пн … Нд, the day in the box, Escape, „Днес“; the admin's starting date and hour);
+  „Курс към дата“ in the sales lane (61), and the service, admin, protocols, purchases, foreign, sales-dialogs, AI
+  and AI-protocols browser checks — all pass, no browser errors; the client typecheck. **This package's build**
+  (`docker build ./source`, the same as `app/`), on such a test copy: `tools/rates-flows.mjs` **75/75** and the
+  rates browser check **37/37**; its server also builds as C# 12.
+- **What an installation does:** nothing — the tables already downloaded are shown in their own terms.
+
+**In this package** since 2026-12-07 (`main`). On the live server (`ai-acc-version`): no new URLs, nothing for the
+database; `/api/rates/view` answers with the new fields (only the rates page reads it). No C# newer than 12. It runs
+on the office installation since the same day.
+
+---
+
 ## 2026-12-07 (6) — „Валутни курсове“ from БНБ's own site (bnb.bg)
 
 The exchange rates are now taken from the official source, БНБ's own site. Nothing else changes: the calendar,
