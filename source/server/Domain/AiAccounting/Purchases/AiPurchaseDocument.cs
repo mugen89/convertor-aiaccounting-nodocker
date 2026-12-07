@@ -96,7 +96,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         public decimal SumCurrency { get; private set; }
 
         // A document of the foreign export in ONE currency that is not EUR —
-        // what „Валутни операции" books with its amount in that currency.
+        // what „Вид Доставчик" books with its amount in that currency.
         public bool IsForeignCurrency =>
             ForeignLayout && !MixedCurrency && Currency != null && Currency != "EUR";
 
@@ -104,7 +104,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         // only when PurchaseEmitOptions.CurrencyOperations is on.
         public decimal? CurrencyAmount => IsForeignCurrency ? SumCurrency : (decimal?)null;
 
-        // Set by AiPurchaseValidator when „Валутни операции" is on and this
+        // Set by AiPurchaseValidator when „Вид Доставчик" is on and this
         // document is (or partly is) in a currency other than EUR: then every
         // line needs its Z, and conflicting U cells are tinted in the editor.
         public bool CurrencyChecked { get; set; }

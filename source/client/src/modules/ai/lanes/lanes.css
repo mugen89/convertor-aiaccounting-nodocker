@@ -16,6 +16,10 @@
 .ail-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 12px 14px 14px; }
 .ail-card h3 { margin: 0 0 10px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-2); display: flex; align-items: center; gap: 7px; }
 .ail-card h3 svg { width: 14px; height: 14px; color: var(--text-3); }
+/* «Действия» stays in view when the options above are taller than the panel (2026-12-07: „Приходи"'s three
+   numbered sections, the accountant's texts, made the panel taller than a 1080-high window): it sticks to the
+   panel's bottom edge and the options scroll under it; when everything fits it stands where it is */
+.ail-side > .ail-actcard { position: sticky; bottom: 0; z-index: 1; }
 .ail-h3-note { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-3); font-size: 12px; }
 
 .ail-drop { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1.5px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-2); transition: border-color .12s, background .12s; }
@@ -39,6 +43,26 @@
 .ail-opts .ail-marker { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 7px 0 2px 22px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
 .ail-opts .ail-marker .input { width: 80px; }
 .ail-opts .ail-marker .ail-hint { margin-left: 0; font-weight: 400; }
+
+/* „Приходи" — „Вид Клиент" (until 2026-12-07 „Клиент във валута") in yellow with „с внимание", on or off (2026-12-07, the owner: "mark it yellowish for use with caution") */
+.ail-opts .ail-qmode.ail-caution { margin: 6px 0 4px 22px; padding: 3px 10px 8px; background: var(--warn-soft); border: 1px solid var(--warn-border); border-left: 3px solid var(--warn-strong); border-radius: var(--radius); }
+.ail-opts .ail-qmode.ail-caution .ail-hint { color: var(--text-2); }
+.ail-caution-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 1px 8px 1px 6px; border: 1px solid var(--warn-border); border-radius: 999px; background: var(--warn-faint); color: var(--warn-text); font-size: 11px; font-weight: 650; white-space: nowrap; cursor: help; }
+.ail-caution-tag svg { width: 12px; height: 12px; flex: none; color: var(--warn-strong); }
+
+/* „Приходи" — the accountant's „Настройки клиенти" (2026-12-07): the options in three numbered sections below the
+   file — 1 the receivable (Дт, „Вид Клиент" in its yellow box with two choices), 2 the revenue accounts (Кт,
+   «Количествени сметки»), 3 the rest (сч. дата) */
+.ail-sec { flex: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.ail-sec-head { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface-2)); border-bottom: 1px solid var(--border-soft); }
+.ail-sec.other .ail-sec-head { background: var(--surface-2); }
+.ail-sec-num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--text-inv); font-size: 11.5px; font-weight: 700; }
+.ail-sec.other .ail-sec-num { background: var(--text-2); }
+.ail-sec-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text); }
+.ail-sec-sub { margin-left: auto; font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
+.ail-sec-body.ail-opts { margin-top: 0; padding: 2px 12px 10px; }
+.ail-sec-body > .ail-qmode.ail-caution { margin: 8px 0 0; padding: 3px 10px 9px; }
+.ail-opts .ail-choices { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 0 22px; }
 
 /* „Вид Доставчик" (2026-12-03): the ⓘ with every code (AccountCodes.tsx), the two-letter box and its hover */
 .ail-opts .ail-optrow { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
@@ -151,3 +175,7 @@
 .ail-splitfile .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ail-splitfile .grow span { font-family: var(--font-mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ail-splitfile small { color: var(--text-3); font-size: 11.5px; }
+
+/* „Приходи" — «Курс към дата…» in the grid card's title (2026-12-06) */
+.ail-card h3 .ail-ratebtn { margin-left: 10px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.ail-card h3 .ail-ratebtn svg { color: inherit; }

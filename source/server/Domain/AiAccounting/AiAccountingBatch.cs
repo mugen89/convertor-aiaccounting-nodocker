@@ -21,6 +21,14 @@ namespace SchetiSalesConvertor.AiAccounting
         // governs validation and output alike. Default false = dynamic col-H rule.
         public bool AccountingDateEqualsDocDate { get; set; }
 
+        // Web, 2026-12-06: „Клиент във валута" (with «Количествени сметки»;
+        // since 2026-12-07 „Вид Клиент", on its own) was on for this test —
+        // set by the launcher at test time like the toggle above. The
+        // web lane then books a document in another currency with its amount
+        // in that currency on the receivable (AiAccountingDocument.Currency).
+        // Default false = the file exactly as before.
+        public bool ClientCurrency { get; set; }
+
         public List<AiAccountingDocument> Documents { get; } = new List<AiAccountingDocument>();
 
         // True when any document carries a validation issue → the review form

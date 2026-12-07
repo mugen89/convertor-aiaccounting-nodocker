@@ -1,8 +1,9 @@
 // „Дефиниране на подсметка" — the codes Счетоводство Плюс knows for a партида,
 // as the accountants listed them (the owner, 2026-12-03). „Счетоводство Плюс -
 // Чуждестранни разходи" writes one of them to the payable (Кт) under „Вид
-// Доставчик"; the ⓘ beside it lists them all, and hovering the code box says
-// what the code in it means.
+// Доставчик", and „Счетоводство Плюс - Приходи" (2026-12-06) to the receivable
+// (Дт) under „Вид Клиент" (until 2026-12-07 „Клиент във валута"); the ⓘ beside
+// each lists them all, and hovering the code box says what the code in it means.
 //
 // The first character is the side — A активна, P пасивна, * активно-пасивна.
 // For A and P the second letter means the same on both sides, so the list is
@@ -83,11 +84,12 @@ export function isKnownCode(code: string): boolean {
   return lookup(code) !== null;
 }
 
-/** One line for the box's hover: „PV — Пасивна, количествена, партидна, период за преоценка: към дата". */
-export function describeCode(code: string): string {
-  if (!code) return 'Въведете код от две латински букви — списъкът е в ⓘ до „Вид Доставчик“.';
+/** One line for the box's hover: „PV — Пасивна, количествена, партидна, период за преоценка: към дата".
+ *  `option`: the switch the ⓘ sits beside on this lane. */
+export function describeCode(code: string, option = 'Вид Доставчик'): string {
+  if (!code) return `Въведете код от две латински букви — списъкът е в ⓘ до „${option}“.`;
   const c = lookup(code);
-  if (!c) return `„${code}“ — непознат код. Списъкът е в ⓘ до „Вид Доставчик“.`;
+  if (!c) return `„${code}“ — непознат код. Списъкът е в ⓘ до „${option}“.`;
   const parts = [c.side, c.kind, c.type];
   if (c.method) parts.push(c.method === 'без метод' ? c.method : 'метод: ' + c.method);
   if (c.period) parts.push('период за преоценка: ' + c.period);
@@ -96,7 +98,8 @@ export function describeCode(code: string): string {
 
 // ===== the ⓘ: every code, on hover or (kept open) on a click =====
 
-export function AccountCodesInfo({ current }: { current: string[] }) {
+/** `side`: whose code — the supplier's payable (Кт, the default) or the client's receivable (Дт). */
+export function AccountCodesInfo({ current, side = 'supplier' }: { current: string[]; side?: 'supplier' | 'client' }) {
   const btn = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<null | 'hover' | 'pinned'>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -114,7 +117,7 @@ export function AccountCodesInfo({ current }: { current: string[] }) {
         type="button"
         ref={btn}
         className={`ail-info${mode ? ' on' : ''}`}
-        aria-label="Кодовете към Кт сметката — „Дефиниране на подсметка“"
+        aria-label={`Кодовете към ${side === 'client' ? 'Дт' : 'Кт'} сметката — „Дефиниране на подсметка“`}
         aria-haspopup="dialog"
         aria-expanded={mode !== null}
         onMouseEnter={() => {
@@ -133,6 +136,7 @@ export function AccountCodesInfo({ current }: { current: string[] }) {
         <CodesList
           anchor={btn.current}
           current={current}
+          side={side}
           onEnter={stay}
           onLeave={() => {
             if (mode === 'hover') leave();
@@ -151,9 +155,47 @@ function Code({ code, current }: { code: string; current: string[] }) {
   return <span className={current.includes(code) ? 'cur' : undefined}>{code}</span>;
 }
 
+// The codes the file gets now. `current` is [the code of a document not in EUR,
+// the code of a EUR one] with „Вид Доставчик" on — since 2026-12-06 Счетоводство
+// Плюс takes another code than PN only with a currency, so a EUR document keeps
+// PN under either choice — and just ['PN'] with it off. „Вид Клиент" the same
+// way with AN (2026-12-06; under „Клиент неколичествен - валута" both are AN
+// unless another code is typed). An unknown code is left out: its box is tinted
+// and says so.
+function InEffect({ current }: { current: string[] }) {
+  const [currency, eur] = current;
+  if (current.length < 2 || currency === eur) {
+    const code = current.find(isKnownCode);
+    if (!code) return null;
+    return (
+      <div className="ail-codes-sides">
+        <span className="cur">{code}</span> — кодът, който се записва при текущия избор
+      </div>
+    );
+  }
+  return (
+    <div className="ail-codes-sides">
+      {isKnownCode(currency) && (
+        <>
+          <span className="cur">{currency}</span> — документ във валута, различна от евро
+          {' · '}
+        </>
+      )}
+      <span className="cur">{eur}</span> — документ в евро
+    </div>
+  );
+}
+
 // At page level (portal), beside the ⓘ: the side panel scrolls, and a box inside
 // it would be cut off.
-function CodesList(props: { anchor: HTMLElement; current: string[]; onEnter: () => void; onLeave: () => void; onClose: () => void }) {
+function CodesList(props: {
+  anchor: HTMLElement;
+  current: string[];
+  side: 'supplier' | 'client';
+  onEnter: () => void;
+  onLeave: () => void;
+  onClose: () => void;
+}) {
   const { anchor, current, onClose } = props;
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
@@ -212,15 +254,11 @@ function CodesList(props: { anchor: HTMLElement; current: string[]; onEnter: () 
     >
       <div className="ail-codes-head">
         <b>Дефиниране на подсметка</b>
-        <span>кодът към Кт сметката (доставчика) във файла</span>
+        <span>{props.side === 'client' ? 'кодът към Дт сметката (клиента) във файла' : 'кодът към Кт сметката (доставчика) във файла'}</span>
         <div className="ail-codes-sides">
           Първа буква: <b>A</b> — активна · <b>P</b> — пасивна · <b>*</b> — активно-пасивна
         </div>
-        {current.some(isKnownCode) && (
-          <div className="ail-codes-sides">
-            <span className="cur">{current.find(isKnownCode)}</span> — кодът, който се записва при текущия избор
-          </div>
-        )}
+        <InEffect current={current} />
       </div>
       <div className="ail-codes-body">
         <table className="ail-codes-table">
@@ -267,7 +305,8 @@ function CodesList(props: { anchor: HTMLElement; current: string[]; onEnter: () 
 
 // ===== the code box: its hover says what the code in it means =====
 
-export function CodeBox(props: { value: string; label: string; onChange: (v: string) => void; onCommit: () => void }) {
+/** `option`: the switch whose ⓘ lists the codes („Вид Доставчик" unless given). */
+export function CodeBox(props: { value: string; label: string; option?: string; onChange: (v: string) => void; onCommit: () => void }) {
   const { value } = props;
   const ref = useRef<HTMLInputElement>(null);
   const descId = useId();
@@ -279,7 +318,7 @@ export function CodeBox(props: { value: string; label: string; onChange: (v: str
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const known = isKnownCode(value);
-  const text = describeCode(value);
+  const text = describeCode(value, props.option);
 
   return (
     <>

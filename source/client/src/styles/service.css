@@ -38,6 +38,16 @@
 
 /* ----- /news ----- */
 .news-page { max-width: 860px; }
+/* /rates — „Валутни курсове" (2026-12-06) */
+.rates-page { max-width: 1040px; }
+.rates-box { gap: 14px; }
+.rates-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.rates-ctl { display: flex; flex-direction: column; gap: 4px; }
+.rates-ctl > span { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.rates-ctl select.input { min-width: 250px; }
+.rates-head { display: flex; align-items: flex-start; gap: 10px; }
+.rates-head > svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--accent); }
+.rates-table { max-height: 62vh; }
 .news-page .news-item { margin-bottom: 14px; gap: 6px; scroll-margin-top: 16px; }
 .news-item.fresh { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-ring), var(--shadow-sm); }
 .news-item.important { border-left: 4px solid var(--warn-strong); }

@@ -21,6 +21,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
                 if (ds.Tables.Count == 0) return batch;
                 var table = ds.Tables[0];
 
+                RefuseForeignLayout(table);
                 ReadClientHeader(batch, table);
 
                 var byIndex = new Dictionary<string, AiPurchaseDocument>();
@@ -59,6 +60,23 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         {
             return AiAccParse.Norm(AiPurchaseLine.Cell(row, AiPurchaseColumns.GroupIndex)) == null
                 && AiAccParse.Norm(AiPurchaseLine.Cell(row, AiPurchaseColumns.DocNumber)) == null;
+        }
+
+        // The FOREIGN export („Експорт Чуждестранни“) has two more columns, so
+        // read by these positions everything from K on lands one or two places
+        // off without an error: the VAT № in the debit account, the EUR total in
+        // the payable, the payment in the cash account. Only the folder (AP) and
+        // the operation name (AL — that file's cash account) come up missing, so
+        // the misread looks like a file to fix. Refused by the test the foreign
+        // lane accepts it by (web, 2026-12-07: the owner loaded one here).
+        private static void RefuseForeignLayout(DataTable table)
+        {
+            if (!AiForeignPurchaseParser.IsForeignLayout(table)) return;
+
+            throw new InvalidDataException(
+                "Файлът е експорт на чуждестранни разходи.\n\n"
+                + "В ред 3 има „VAT Номер на Доставчик“ в кол. K и „Обща сума евро“ в кол. AI.\n"
+                + "За чуждестранни разходи използвайте „Счетоводство Плюс - Чуждестранни разходи“.");
         }
 
         private static void ReadClientHeader(AiPurchaseBatch batch, DataTable table)

@@ -7,8 +7,9 @@ import { SessionsTab } from './SessionsTab';
 import { SettingsTab } from './SettingsTab';
 import { NewsTab } from './NewsTab';
 import { MiscTab } from './MiscTab';
+import { RatesTab } from './RatesTab';
 
-type Tab = 'dashboard' | 'users' | 'news' | 'activity' | 'sessions' | 'settings' | 'misc';
+type Tab = 'dashboard' | 'users' | 'news' | 'activity' | 'sessions' | 'settings' | 'rates' | 'misc';
 
 // Администрация — admins only (App routes everyone else away; the server
 // refuses /api/admin to anyone else regardless). There is no inbox: the site
@@ -36,7 +37,7 @@ export default function AdminPage() {
             <span className="modchip" style={{ background: '#c2860e' }} />
             Администрация
           </h1>
-          <div className="sub">Потребители и абонаменти, новини, активност, сесии, настройки и API за AI Accounting</div>
+          <div className="sub">Потребители и абонаменти, новини, активност, сесии, настройки и API за AI Accounting, валутни курсове</div>
         </div>
       </div>
       <div className="admin-tabs">
@@ -48,6 +49,7 @@ export default function AdminPage() {
             { key: 'activity', label: 'Активност' },
             { key: 'sessions', label: 'Сесии' },
             { key: 'settings', label: 'Настройки и API' },
+            { key: 'rates', label: 'Валутни курсове' },
             { key: 'misc', label: 'Разни' },
           ]}
           value={tab}
@@ -61,6 +63,7 @@ export default function AdminPage() {
         {tab === 'activity' && <ActivityTab key={JSON.stringify(activityPreset)} preset={activityPreset} />}
         {tab === 'sessions' && <SessionsTab />}
         {tab === 'settings' && <SettingsTab />}
+        {tab === 'rates' && <RatesTab />}
         {tab === 'misc' && <MiscTab />}
       </div>
     </div>

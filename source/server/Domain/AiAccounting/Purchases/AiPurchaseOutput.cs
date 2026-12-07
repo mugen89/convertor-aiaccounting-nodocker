@@ -47,29 +47,38 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         // what the quantity slots carry and which code the payable gets:
         //
         //   „Доставчик - количество (PV)" (currencyOperations false): the
-        //     quantities (col T) on the expense debits, as on every lane, and
-        //     `quantityMarker` on the payable of every document ("PN" when
-        //     null — what the 2-/4-argument overloads pass, so the desktop
-        //     parity check still compares like for like);
+        //     quantities (col T) on the expense debits, as on every lane; a
+        //     document that is not in EUR also gets Σ col Z on the payable,
+        //     under `quantityMarker` (2026-12-06 — the owner: Счетоводство
+        //     Плюс takes another code than PN only with a currency, so a EUR
+        //     document keeps "PN" and an empty slot, else the program changes
+        //     the account's type). A null `quantityMarker` — what the 2-/4-
+        //     argument overloads pass — writes "PN" and no currency amount on
+        //     every payable, the desktop's file, so the parity check
+        //     (tools/compare-ai.mjs, /dev/generate) still compares like for like;
         //   „Доставчик неколичествен - валута (PN)" (currencyOperations true):
         //     Σ col Z on the payable of every document that is not in EUR,
         //     under `currencyMarker` ("PN" when blank), nothing on the expense
         //     debits; EUR documents keep "PN" and an empty slot.
         //
-        // With the main switch off nothing is written in any slot and every
-        // payable gets "PN", as before. Both are ignored on the ordinary export.
+        // So the two choices differ only in the expense debits' quantities and
+        // in the code. With the main switch off nothing is written in any slot
+        // and every payable gets "PN", as before. Both are ignored on the
+        // ordinary export.
         public static string Generate(AiPurchaseBatch batch, bool includeQuantities,
                                       bool currencyOperations, string currencyMarker,
                                       string quantityMarker)
         {
             bool foreign = batch != null && batch.ForeignLayout;
             bool currency = includeQuantities && currencyOperations && foreign;
+            bool quantity = includeQuantities && !currencyOperations && foreign && quantityMarker != null;
             var options = new PurchaseEmitOptions
             {
                 IncludeQuantities = includeQuantities && !currency,
-                CurrencyOperations = currency,
-                CurrencyCreditMarker = currencyMarker,
-                CreditMarker = foreign && includeQuantities && !currency ? quantityMarker : null,
+                // a document not in EUR: its amount in that currency and the
+                // choice's code on the payable; EUR documents: PN, empty slot
+                CurrencyOperations = currency || quantity,
+                CurrencyCreditMarker = currency ? currencyMarker : quantityMarker,
                 AccountingDateEqualsDocDate = batch != null && batch.AccountingDateEqualsDocDate,
                 // Historically a compile-time const `EqualizeRow2Enabled = true`
                 // in this file. Kept true; the licensed module exposes it as a

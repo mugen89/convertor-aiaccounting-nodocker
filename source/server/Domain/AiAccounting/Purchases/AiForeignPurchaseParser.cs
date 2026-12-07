@@ -84,6 +84,20 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         // error, so check the two inserted columns' headers (row 3).
         private static void CheckLayout(DataTable table)
         {
+            if (IsForeignLayout(table)) return;
+
+            throw new InvalidDataException(
+                "Файлът не е във формата за чуждестранни разходи.\n\n"
+                + "Очаква се „VAT Номер на Доставчик“ в кол. K и „Обща сума евро“ в кол. AI (ред 3).\n"
+                + "За обикновени разходи използвайте „Счетоводство Плюс - Разходи“.");   // web: AI Accounting is „Счетоводство Плюс" in the interface
+        }
+
+        // The foreign layout, told by the two inserted columns' headers on row 3:
+        // „VAT" in K and „евро" / „EUR" in AI. The ordinary parser refuses a file
+        // by the same test (web, 2026-12-07), so the two lanes cannot disagree on
+        // which export is whose.
+        internal static bool IsForeignLayout(DataTable table)
+        {
             DataRow hdr = table.Rows.Count > AiForeignPurchaseColumns.HeaderRowIndex
                 ? table.Rows[AiForeignPurchaseColumns.HeaderRowIndex]
                 : null;
@@ -91,15 +105,9 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
             string vat = Header(hdr, AiForeignPurchaseColumns.SupplierVat);
             string eur = Header(hdr, AiForeignPurchaseColumns.TotalEur);
 
-            bool ok = vat.IndexOf("VAT", StringComparison.OrdinalIgnoreCase) >= 0
-                   && (eur.IndexOf("евро", StringComparison.OrdinalIgnoreCase) >= 0
-                       || eur.IndexOf("EUR", StringComparison.OrdinalIgnoreCase) >= 0);
-            if (ok) return;
-
-            throw new InvalidDataException(
-                "Файлът не е във формата за чуждестранни разходи.\n\n"
-                + "Очаква се „VAT Номер на Доставчик“ в кол. K и „Обща сума евро“ в кол. AI (ред 3).\n"
-                + "За обикновени разходи използвайте „Счетоводство Плюс - Разходи“.");   // web: AI Accounting is „Счетоводство Плюс" in the interface
+            return vat.IndexOf("VAT", StringComparison.OrdinalIgnoreCase) >= 0
+                && (eur.IndexOf("евро", StringComparison.OrdinalIgnoreCase) >= 0
+                    || eur.IndexOf("EUR", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         private static string Header(DataRow hdr, int index)

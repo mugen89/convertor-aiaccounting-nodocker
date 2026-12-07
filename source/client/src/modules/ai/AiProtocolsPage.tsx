@@ -80,14 +80,23 @@ function settingsSummary(s: AiProtocolSettings): string {
   );
 }
 
-// UpdateClientLabel — the hint beside „ЕИК на клиента".
-function clientHint(work: AiProtocolWork | null, typed: string): { text: string; tone: '' | 'ok' | 'warn' } {
-  const base = '(9 или 13 цифри)';
-  if (!work?.client.read) return { text: base, tone: '' };
+// „Сч. папка" left empty or at „0" — users forget it (2026-12-07): the field stands out, and Конвертирай asks first.
+function folderUnset(folder: string): boolean {
+  const f = folder.trim();
+  return f.length === 0 || f === DEFAULT_FOLDER;
+}
+
+// UpdateClientLabel — the line under the client's fields. „ЕИК на клиента" is hidden since 2026-12-07 (the
+// owner: "not really necessary anymore. we used it at the beginning while the original incoming file was in
+// development so lets hide it to avoid confusions"): the export names its client above the header and Провери
+// takes the ЕИК from there (ApplyClientFromFile). The field shows only when it is needed — a file read without
+// an ЕИК of its own, or a Конвертирай that asked for one — so such a file can still be converted.
+function clientHint(work: AiProtocolWork | null, typed: string, bulstatShown: boolean): { text: string; tone: '' | 'ok' | 'warn' } {
+  if (!work?.client.read) return { text: 'Клиентът се чете от файла при «Провери».', tone: '' };
   const eik = work.client.eik;
-  if (!eik) return { text: base + ' — файлът не съдържа ЕИК', tone: '' };
+  if (!eik) return { text: '⚠ Файлът не съдържа ЕИК на клиента — въведете го (9 или 13 цифри).', tone: 'warn' };
   const name = work.client.name ?? '(без име)';
-  if (typed.replace(/\D/g, '') === eik) return { text: 'Клиент от файла: ' + name, tone: 'ok' };
+  if (!bulstatShown || typed.replace(/\D/g, '') === eik) return { text: 'Клиент от файла: ' + name, tone: 'ok' };
   return { text: '⚠ Файлът е на ' + name + ' (' + eik + ') — полето е променено', tone: 'warn' };
 }
 
@@ -102,6 +111,14 @@ export default function AiProtocolsPage() {
   const [ledger, setLedger] = useState<LedgerView | null>(null);
   const [preview, setPreview] = useState<ReviewView | null>(null);
   const bulstatRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
+  // „ЕИК на клиента" asked for by Конвертирай (focusBulstat): shown until another file is picked, and focused
+  // once it is on the page
+  const [askBulstat, setAskBulstat] = useState(false);
+  const [focusBulstat, setFocusBulstat] = useState(0);
+  useEffect(() => {
+    if (focusBulstat) bulstatRef.current?.focus();
+  }, [focusBulstat]);
 
   // The latest settings for handlers that outlive a render (save on leave,
   // the preview refresh).
@@ -223,6 +240,7 @@ export default function AiProtocolsPage() {
     const fd = new FormData();
     fd.append('file', files[0]);
     const w = await aiProtocolsApi.post<AiProtocolWork>('/file', fd, { busy: 'Качване на файла…' });
+    setAskBulstat(false);
     setWork(w);
   };
 
@@ -240,6 +258,26 @@ export default function AiProtocolsPage() {
 
   const convert = async () => {
     if (!settings) return;
+    // „Сч. папка" empty or „0" (2026-12-07, the owner: "users forget to fill it in … add a warning message (not
+    // block but warning)"): asked before the file is written — „Отказ" (the default) goes back to the field,
+    // „Конвертирай" writes the file with папка 0 as before.
+    if (folderUnset(settings.folder)) {
+      const go = await ui.confirm({
+        title: AIPROT_CAPTION,
+        text:
+          '„Сч. папка“ не е попълнена (празна или „0“) — протоколите ще се запишат с папка 0.\n\n' +
+          'Попълнете папката или конвертирайте въпреки това.',
+        yes: 'Конвертирай',
+        no: 'Отказ',
+        defaultNo: true,
+        level: 'warning',
+      });
+      if (!go) {
+        folderRef.current?.focus();
+        folderRef.current?.select();
+        return;
+      }
+    }
     const r = await aiProtocolsApi.post<{
       work: AiProtocolWork;
       file?: FilePayload;
@@ -250,7 +288,10 @@ export default function AiProtocolsPage() {
     }>('/convert', { settings }, { busy: 'Конвертиране…' });
     setWork(r.work);
     if (r.expandSettings) setExpanded(true);
-    if (r.focusBulstat) bulstatRef.current?.focus();
+    if (r.focusBulstat) {
+      setAskBulstat(true);
+      setFocusBulstat((n) => n + 1);
+    }
     if (!r.file) return;
 
     downloadFile(r.file);
@@ -305,8 +346,9 @@ export default function AiProtocolsPage() {
     );
   }
 
-  const hint = clientHint(work, settings.bulstat);
-  const folderCheck = settings.folder.trim().length === 0 || settings.folder.trim() === DEFAULT_FOLDER;
+  const showBulstat = askBulstat || (work.client.read && !work.client.eik);
+  const hint = clientHint(work, settings.bulstat, showBulstat);
+  const folderCheck = folderUnset(settings.folder);
   const c = work.counts;
 
   return (
@@ -344,39 +386,51 @@ export default function AiProtocolsPage() {
         <div className="rgroup">
           <div className="apm-client">
             <div className="apm-inline">
-              <label htmlFor="aip-bulstat">ЕИК на клиента</label>
-              <input
-                id="aip-bulstat"
-                ref={bulstatRef}
-                className="input mono"
-                style={{ width: 150 }}
-                value={settings.bulstat}
-                onChange={(e) => change({ bulstat: e.target.value })}
-                onBlur={() => {
-                  // txtBulstat_Leave — a pasted ДДС № loses its BG.
-                  let v = settings.bulstat.trim();
-                  if (v.toUpperCase().startsWith('BG')) v = v.slice(2).trim();
-                  if (v !== settings.bulstat) change({ bulstat: v });
-                }}
-              />
-              <label htmlFor="aip-folder" style={{ marginLeft: 8 }}>
-                Сч. папка
-              </label>
-              <input
-                id="aip-folder"
-                className={`input ${folderCheck ? 'warn-tint' : ''}`}
-                style={{ width: 70 }}
-                value={settings.folder}
-                title={folderCheck ? 'Папка „0" — проверете я преди конвертиране' : undefined}
-                onChange={(e) => change({ folder: e.target.value })}
-                onBlur={() => {
-                  if (settings.folder.trim().length === 0) change({ folder: DEFAULT_FOLDER });
-                }}
-              />
+              {/* hidden unless the file has no ЕИК of its own (2026-12-07) — clientHint */}
+              {showBulstat && (
+                <>
+                  <label htmlFor="aip-bulstat">ЕИК на клиента</label>
+                  <input
+                    id="aip-bulstat"
+                    ref={bulstatRef}
+                    className="input mono"
+                    style={{ width: 150 }}
+                    value={settings.bulstat}
+                    onChange={(e) => change({ bulstat: e.target.value })}
+                    onBlur={() => {
+                      // txtBulstat_Leave — a pasted ДДС № loses its BG.
+                      let v = settings.bulstat.trim();
+                      if (v.toUpperCase().startsWith('BG')) v = v.slice(2).trim();
+                      if (v !== settings.bulstat) change({ bulstat: v });
+                    }}
+                  />
+                </>
+              )}
+              {/* „Сч. папка" stands out (2026-12-07, the owner: "users forget to fill it in"): in a frame, and in
+                  yellow with „Попълнете папката" while it is empty or „0" */}
+              <div className={`apm-folder${folderCheck ? ' unset' : ''}`}>
+                <label htmlFor="aip-folder">Сч. папка</label>
+                <input
+                  id="aip-folder"
+                  ref={folderRef}
+                  className={`input mono${folderCheck ? ' warn-tint' : ''}`}
+                  value={settings.folder}
+                  title={folderCheck ? 'Папка „0“ — попълнете папката на клиента в Счетоводство Плюс преди конвертиране' : undefined}
+                  onChange={(e) => change({ folder: e.target.value })}
+                  onBlur={() => {
+                    if (settings.folder.trim().length === 0) change({ folder: DEFAULT_FOLDER });
+                  }}
+                />
+                {folderCheck && (
+                  <span className="apm-folder-warn">
+                    <AlertTriangle aria-hidden="true" /> Попълнете папката
+                  </span>
+                )}
+              </div>
             </div>
             <span className={`apm-hint ${hint.tone}`}>{hint.text}</span>
           </div>
-          <div className="rlabel">Клиент</div>
+          <div className="rlabel">Клиент и папка</div>
         </div>
 
         <div className="rgroup">
