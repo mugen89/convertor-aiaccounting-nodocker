@@ -17,6 +17,9 @@ namespace SchetiSalesConvertor.AiAccounting
         public string DocType { get; set; }
         public string DocCode { get; set; }
         public string DocNumber { get; set; }
+        // Web, 2026-12-03: the number as it came when it had Greek letters
+        // (DocNumber carries them in Latin) — the header line's. Null otherwise.
+        public string DocNumberGreek { get; set; }
         public string RawDocDate { get; set; }
         public string TaxPeriod { get; set; }
         public string CounterpartyName { get; set; }
@@ -117,6 +120,19 @@ namespace SchetiSalesConvertor.AiAccounting
         // Any line with a non-zero base in a к.22+ bucket (AI / AJ / AK).
         public bool HasSubtotalExcludedBase => AiAccountingOutput.HasSubtotalExcludedBase(this);
 
+        // ===== „Клиент във валута" (web, 2026-12-06) =====
+        // The file comes in euro (col Y); col T names the invoice currency. With
+        // the option on (AiAccountingBatch.ClientCurrency) the web lane
+        // (Web/AiSales/AiSalesCurrency) fills Currency after every validation —
+        // null while it is off. The engine reads only Currency.Amount, and only
+        // when AiAccountingOutput.Generate is given the receivable's code.
+        public AiAccountingCurrency Currency { get; set; }
+
+        // The day the user picked for the rate („Курс към дата…"); null = the
+        // document date. Survives Recompute and re-validation, like
+        // SubtotalExclusionApplied.
+        public System.DateTime? CurrencyRateDate { get; set; }
+
         // Cells (worksheet row + column) that carry a missing critical value.
         private readonly HashSet<string> _missingCells = new HashSet<string>();
 
@@ -134,7 +150,8 @@ namespace SchetiSalesConvertor.AiAccounting
                 if (issue.Type == AiIssueType.MissingValue)
                     _missingCells.Add(AiAccountingIssue.CellKey(issue.SourceRow, issue.Column));
                 else if (issue.Type == AiIssueType.AccountingDateViolation
-                      || issue.Type == AiIssueType.SubtotalExcludedColumn)
+                      || issue.Type == AiIssueType.SubtotalExcludedColumn
+                      || issue.Type == AiIssueType.CurrencyProblem)
                     _violationCells.Add(AiAccountingIssue.CellKey(issue.SourceRow, issue.Column));
             }
             if (!string.IsNullOrEmpty(issue.Message) && !Issues.Contains(issue.Message))

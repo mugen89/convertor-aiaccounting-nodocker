@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileDown, Search } from 'lucide-react';
+import { DateInput } from '@/components/DateInput';
 import { DataGrid } from '@/components/grid/DataGrid';
 import type { GridColumn, GridRow } from '@/components/grid/types';
 import { useGridView } from '@/modules/shared/useGrid';
@@ -113,11 +114,11 @@ export function ActivityTab({ preset }: { preset: ActivityFilter | null }) {
       <div className="admin-toolbar wrap">
         <label className="mini-field">
           От
-          <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <DateInput value={from} onChange={setFrom} ariaLabel="От" />
         </label>
         <label className="mini-field">
           До
-          <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <DateInput value={to} onChange={setTo} ariaLabel="До" />
         </label>
         <div className="seg">
           {[

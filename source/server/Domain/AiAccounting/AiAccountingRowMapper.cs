@@ -11,13 +11,12 @@ namespace SchetiSalesConvertor.AiAccounting
         // Map one worksheet DataRow to a fully-populated line.
         public static AiAccountingLine BuildLine(DataRow row, int sourceRow)
         {
-            return new AiAccountingLine
+            var line = new AiAccountingLine
             {
                 SourceRow           = sourceRow,
                 GroupIndex          = Cell(row, AiAccountingColumns.GroupIndex),
                 DocType             = Cell(row, AiAccountingColumns.DocType),
                 DocCode             = Cell(row, AiAccountingColumns.DocCode),
-                DocNumber           = Cell(row, AiAccountingColumns.DocNumber),
                 RawDocDate          = Cell(row, AiAccountingColumns.DocDate),
                 RawUploadDate       = Cell(row, AiAccountingColumns.UploadDate),
                 RawFirstExportDate  = Cell(row, AiAccountingColumns.FirstExportDate),
@@ -61,6 +60,9 @@ namespace SchetiSalesConvertor.AiAccounting
                 FolderCode          = Cell(row, AiAccountingColumns.FolderCode),
                 OperationName       = Cell(row, AiAccountingColumns.OperationName),
             };
+            // D — Greek letters in Latin (web, 2026-12-03), before the grouping.
+            line.SetDocNumber(Cell(row, AiAccountingColumns.DocNumber));
+            return line;
         }
 
         // Stamp the document's header (repeated across lines) from one line.
@@ -70,6 +72,7 @@ namespace SchetiSalesConvertor.AiAccounting
             doc.DocType          = line.DocType;
             doc.DocCode          = line.DocCode;
             doc.DocNumber        = line.DocNumber;
+            doc.DocNumberGreek   = line.DocNumberGreek;   // web, 2026-12-03
             doc.RawDocDate       = line.RawDocDate;
             doc.TaxPeriod        = line.TaxPeriod;
             doc.CounterpartyName = line.CounterpartyName;

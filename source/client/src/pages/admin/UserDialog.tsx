@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Activity as ActivityIcon, Copy, KeyRound, Link2, LogOut, Mail, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { DateInput } from '@/components/DateInput';
 import { Callout, Field, Modal } from '@/components/ui';
 import { ui } from '@/lib/ui';
 import { adminApi, copyText, fmtDateTime, mailtoLink, mb, ROLES, SOURCE_LABEL, todayIso, type AdminUser, type PasswordLink } from './types';
@@ -263,10 +264,10 @@ export function UserDialog({
           <legend>Активация на акаунта</legend>
           <div className="row wrap" style={{ gap: 10, alignItems: 'flex-end' }}>
             <Field label="Активен от">
-              <input className="input" type="date" value={activeFrom} onChange={(e) => setActiveFrom(e.target.value)} />
+              <DateInput value={activeFrom} onChange={setActiveFrom} ariaLabel="Активен от" />
             </Field>
             <Field label="Активен до (вкл.)">
-              <input className="input" type="date" value={activeTo} onChange={(e) => setActiveTo(e.target.value)} disabled={!activeFrom} />
+              <DateInput value={activeTo} onChange={setActiveTo} disabled={!activeFrom} ariaLabel="Активен до" />
             </Field>
             <div className="row wrap" style={{ gap: 6, paddingBottom: 2 }}>
               {[

@@ -222,6 +222,9 @@ namespace SchetiSalesConvertor.AiAccounting.Protocols
                 };
                 for (int i = 0; i < L.PokAmounts.Count; i++) p.PokRaw[i] = Text(row, L.PokAmounts[i].Index);
                 for (int i = 0; i < L.ProdAmounts.Count; i++) p.ProdRaw[i] = Text(row, L.ProdAmounts[i].Index);
+                // Greek letters in the two numbers in Latin (web, 2026-12-03).
+                p.ProtocolNo = GreekLetters.ToLatin(p.ProtocolNo, out p.ProtocolNoGreek);
+                p.InvoiceNo = GreekLetters.ToLatin(p.InvoiceNo, out p.InvoiceNoGreek);
 
                 if (IsBlank(p)) continue;
                 batch.Rows.Add(p);

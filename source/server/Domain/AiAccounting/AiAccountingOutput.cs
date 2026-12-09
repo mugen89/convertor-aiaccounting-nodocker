@@ -69,6 +69,26 @@ namespace SchetiSalesConvertor.AiAccounting
 
         public static string Generate(AiAccountingBatch batch, Func<AiAccountingDocument, bool> include, bool includeQuantities)
         {
+            return Generate(batch, include, includeQuantities, null);
+        }
+
+        // Web, 2026-12-06 — „Клиент във валута" (since 2026-12-07 „Вид
+        // Клиент"): with the receivable's code (AV, or AN under „Клиент
+        // неколичествен - валута", unless the user typed another), a document
+        // in another currency (AiAccountingDocument.Currency.Amount) carries
+        // its amount in that currency in the debit block's quantity slot, under
+        // that code; the rate is Счетоводство Плюс's (the euro amount ÷ the
+        // currency amount). A null code = the file exactly as before. The web
+        // lane gives a code with „Вид Клиент" on (until 2026-12-07 only with
+        // «Количествени сметки» on too).
+        public static string Generate(AiAccountingBatch batch, bool includeQuantities, string clientCurrencyCode)
+        {
+            return Generate(batch, null, includeQuantities, clientCurrencyCode);
+        }
+
+        private static string Generate(AiAccountingBatch batch, Func<AiAccountingDocument, bool> include, bool includeQuantities,
+                                       string clientCurrencyCode)
+        {
             var sb = new StringBuilder();
             sb.AppendCrlf("Text Export To BMScety V3.0");
             sb.AppendCrlf("BULSTAT=" + PipeSafe(AiAccParse.Norm(batch?.ClientEik)));
@@ -88,7 +108,7 @@ namespace SchetiSalesConvertor.AiAccounting
                     seq++;
 
                     sb.AppendCrlf(BuildRow1(seq, doc, docDate.Value, forceDocDate));
-                    sb.AppendCrlf(BuildRow2(seq, doc, includeQuantities));
+                    sb.AppendCrlf(BuildRow2(seq, doc, includeQuantities, clientCurrencyCode));
 
                     // NO-Diary documents (no value in any DDS-journal column on any
                     // line) get NEITHER the Prod (Row 3) NOR the STTV (Row 4) row —
@@ -146,7 +166,7 @@ namespace SchetiSalesConvertor.AiAccounting
         // Sales: ONE debit (Σ total) against ONE-OR-MORE credits (one K block per
         // account, each = that account's Σ net). If tax exists, ONE K4532 block
         // for the document's Σ tax. MainOpCode = biggest-sum account's operation.
-        private static string BuildRow2(int seq, AiAccountingDocument doc, bool includeQuantities)
+        private static string BuildRow2(int seq, AiAccountingDocument doc, bool includeQuantities, string clientCurrencyCode)
         {
             string docTypeCode = AiAccParse.Norm(doc.DocCode);
 
@@ -154,13 +174,30 @@ namespace SchetiSalesConvertor.AiAccounting
 
             // Debit (col AJ): Σ total. No subaccount column → "AN" + "$" (this
             // placeholder/marker pair is the DEBIT account's treatment only).
+            //
+            // „Клиент във валута" (web, 2026-12-06; „Вид Клиент" since
+            // 2026-12-07): a document with an amount in another currency puts it
+            // in the quantity slot under the run's code instead of AN (or under
+            // AN itself — „Клиент неколичествен - валута") — Счетоводство Плюс
+            // takes another code only with a currency, so a euro document keeps
+            // AN and an empty slot. The sign follows the document type, as the
+            // euro amount's does.
+            string debitCode = NoSubAccountMarker;
+            string debitCurrency = "";
+            decimal? inCurrency = clientCurrencyCode != null ? doc.Currency?.Amount : null;
+            if (inCurrency.HasValue && inCurrency.Value != 0m)
+            {
+                debitCode = clientCurrencyCode;
+                debitCurrency = StatementMovement.FormatAmount(SignedAmount(inCurrency, docTypeCode));
+            }
             blocks.Add(new StatementMovement
             {
                 Side       = AccountSide.Debit,
                 Account    = AiAccParse.Norm(doc.DebitAccount),
-                SubAccount = NoSubAccountMarker,
+                SubAccount = debitCode,
                 Pnomer     = "$",
                 Amount     = SignedAmount(doc.SumTotal, docTypeCode),
+                Quantity   = debitCurrency,
             });
 
             // Credit: one block per account (col K + col M), amount = Σ net.

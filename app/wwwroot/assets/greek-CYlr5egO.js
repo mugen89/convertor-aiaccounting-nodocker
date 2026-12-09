@@ -1,0 +1,1 @@
+const o="var(--info-soft)",s="ail-greek";function a(e,n){var r;return((r=e.cellTint)==null?void 0:r[n.key])==="greek"}function k(e,n){return a(e,n)?s:void 0}function g(e,n){var i,t;const r=(t=(i=e.x)==null?void 0:i.greek)==null?void 0:t[n.key];if(r)return`Гръцките букви са заменени с латински: ${r} → ${String(e.v[n.key]??"")}`}export{o as G,s as a,k as b,g,a as i};

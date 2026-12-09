@@ -35,13 +35,25 @@ namespace SchetiSalesConvertor.Web.Auth
         // The expiry reminder shows this many days before the end date.
         public const int DefaultReminderDays = 7;
 
+        // Read and written from requests AND from the background jobs (the
+        // reminders, the exchange rates — 2026-12-06), which the API's one-at-
+        // a-time gate does not cover: a read that began before a Set may hold
+        // the old values, so it is kept only when no Set came in meanwhile
+        // (_version); otherwise the change would seem undone until the next Set.
+        private static readonly object CacheLock = new object();
         private static Dictionary<string, string> _cache;
+        private static long _version;
 
         private static Dictionary<string, string> All
         {
             get
             {
-                if (_cache != null) return _cache;
+                long version;
+                lock (CacheLock)
+                {
+                    if (_cache != null) return _cache;
+                    version = _version;
+                }
                 var map = new Dictionary<string, string>(StringComparer.Ordinal);
                 using (var conn = CoreDb.Open())
                 using (var cmd = conn.CreateCommand())
@@ -50,7 +62,10 @@ namespace SchetiSalesConvertor.Web.Auth
                     using (var r = cmd.ExecuteReader())
                         while (r.Read()) map[r.GetString(0)] = r.GetString(1);
                 }
-                _cache = map;
+                lock (CacheLock)
+                {
+                    if (_version == version) _cache = map;
+                }
                 return map;
             }
         }
@@ -80,7 +95,11 @@ namespace SchetiSalesConvertor.Web.Auth
                 }
                 cmd.ExecuteNonQuery();
             }
-            _cache = null;
+            lock (CacheLock)
+            {
+                _version++;
+                _cache = null;
+            }
         }
 
         public static int TrialDays

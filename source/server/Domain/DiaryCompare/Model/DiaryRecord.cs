@@ -58,6 +58,12 @@ public sealed class DiaryRecord
 
     public string CounterpartyName { get; init; } = "";
 
+    /// <summary>
+    /// Web edition (2026-11-30): the name filled its fixed-width field (ПОКУПКИ.TXT: 50 characters) and may be cut short –
+    /// a name on the other side that begins with it is the same name.
+    /// </summary>
+    public bool NameCut { get; init; }
+
     /// <summary>"Вид на стоката / услугата".</summary>
     public string Description { get; init; } = "";
 

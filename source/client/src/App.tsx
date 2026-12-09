@@ -22,6 +22,7 @@ const DiaryComparePage = lazy(() => import('@/modules/diary-compare/DiaryCompare
 const AccountPage = lazy(() => import('@/pages/Account'));
 const ConversionsPage = lazy(() => import('@/pages/Conversions'));
 const NewsPage = lazy(() => import('@/pages/News'));
+const RatesPage = lazy(() => import('@/pages/Rates'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPassword'));
 const AdminPage = lazy(() => import('@/pages/admin/AdminPage'));
 const FaqPage = lazy(() => import('@/site/FaqPage'));
@@ -87,6 +88,7 @@ const STATIC_TITLES: Record<string, string> = {
   '/forgot-password': 'Забравена парола',
   '/reset-password': 'Нова парола',
   '/news': 'Новини',
+  '/rates': 'Валутни курсове',
   '/guides': 'Ръководства',
   '/faq': 'Въпроси и отговори',
   '/about': 'За нас',
@@ -195,6 +197,7 @@ function Shell({ me, reason }: { me: Me | null; reason?: string }) {
             <Route path="/account" element={<RequireAccount me={me}><AccountPage /></RequireAccount>} />
             <Route path="/conversions" element={<RequireAccount me={me}><ConversionsPage /></RequireAccount>} />
             <Route path="/news" element={<RequireAccount me={me}><NewsPage /></RequireAccount>} />
+            <Route path="/rates" element={<RequireAccount me={me}><RatesPage /></RequireAccount>} />
             <Route
               path="/admin"
               element={<RequireAccount me={me}>{me?.access.isAdmin ? <AdminPage /> : <Navigate to="/" replace />}</RequireAccount>}

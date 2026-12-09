@@ -84,7 +84,7 @@ export interface LaneCounts {
   subtotalExcluded?: number;
   subtotalApplied?: number;
   cash?: number;
-  /** foreign lane: documents not in EUR, and their currencies ("USD") */
+  /** foreign lane, and sales with „Вид Клиент" (2026-12-06 as „Клиент във валута"): documents not in EUR, and their currencies ("USD") */
   currency?: number;
   currencies?: string;
 }
@@ -95,10 +95,18 @@ export interface LaneState {
   foreign?: boolean;
   fileName: string | null;
   quantities: boolean;
-  /** foreign lane: «Валутни операции» picked under «Количествени сметки» (false = «Количество») */
+  /** foreign lane: „Доставчик неколичествен - валута" picked under „Вид Доставчик" (false = „Доставчик - количество");
+   *  sales: „Вид Клиент" on (2026-12-06 as „Клиент във валута" under «Количествени сметки»; on its own since 2026-12-07) */
   currency?: boolean;
-  /** foreign lane: the payable's marker for «Валутни операции» ("PN") */
+  /** foreign lane: the payable's code for „Доставчик неколичествен - валута" ("PN");
+   *  sales: the receivable's code for „Клиент - количество" ("AV") */
   marker?: string | null;
+  /** foreign lane: the payable's code for „Доставчик - количество" ("PV") */
+  quantityMarker?: string | null;
+  /** sales (2026-12-07): „Клиент неколичествен - валута" picked under „Вид Клиент" (false = „Клиент - количество") */
+  nonQuantity?: boolean;
+  /** sales (2026-12-07): the receivable's code for „Клиент неколичествен - валута" ("AN") */
+  nonQuantityMarker?: string | null;
   accDate: boolean;
   tested: boolean;
   seq: number;
@@ -109,6 +117,8 @@ export interface LaneState {
   counts: LaneCounts | null;
   columns: GridColumn[];
   docs: GridRow[] | null;
+  /** sales (2026-12-06): the grid shows the currency columns — «Курс към дата…» applies */
+  rateDates?: boolean;
 }
 
 export interface ClientLabel {
@@ -195,6 +205,22 @@ export interface FileOut {
   docs?: number;
 }
 
+/** The partner account's codes („Дефиниране на подсметка"): `marker` / `quantityMarker` on the foreign lane
+ *  (PN / PV), `marker` / `nonQuantityMarker` on the sales lane (AV / AN, 2026-12-07). */
+export interface LaneCodes {
+  marker?: string;
+  quantityMarker?: string;
+  nonQuantityMarker?: string;
+}
+
+/** The launcher's switches; `currency` / `nonQuantity` are each lane's choices (see LaneState). */
+export interface LaneOptions extends LaneCodes {
+  quantities?: boolean;
+  accDate?: boolean;
+  currency?: boolean;
+  nonQuantity?: boolean;
+}
+
 export function laneApi(cfg: LaneConfig) {
   const api = moduleApi(cfg.module);
   const p = (path: string) => cfg.prefix + path;
@@ -207,12 +233,15 @@ export function laneApi(cfg: LaneConfig) {
       fd.append('file', file, file.name);
       return api.post<LaneState>(p('/file'), fd, { busy: 'Качване на файла…' });
     },
-    options: (o: { quantities?: boolean; accDate?: boolean; currency?: boolean; marker?: string }) =>
-      api.post<LaneState>(p('/options'), o),
+    options: (o: LaneOptions) => api.post<LaneState>(p('/options'), o),
     test: () => api.post<LaneState>(p('/test'), {}, { busy: 'Проверка на файла…' }),
-    convert: (fileName: string, quantities: boolean, marker?: string) =>
-      api.post<{ file?: FileOut; state: LaneState }>(p('/convert'), { fileName, quantities, marker }, { busy: 'Конвертиране…' }),
+    /** `codes`: the code boxes as shown (a box commits on leaving it — Конвертирай may come first) */
+    convert: (fileName: string, quantities: boolean, codes: LaneCodes = {}) =>
+      api.post<{ file?: FileOut; state: LaneState }>(p('/convert'), { fileName, quantities, ...codes }, { busy: 'Конвертиране…' }),
     split: () => api.post<{ ok?: FileOut; issues?: FileOut; state: LaneState }>(p('/split'), {}, { busy: 'Разделяне на файла…' }),
+    /** sales, „Вид Клиент": the rate's day (yyyy-MM-dd, null = the document date) for documents (none = all in a currency) */
+    rateDate: (seq: number, docIds: number[], date: string | null) =>
+      api.post<{ changed: number; state: LaneState }>(p('/rate-date'), { seq, docIds, date }, { busy: 'Курсове…' }),
     subtotal: (confirm: boolean) => api.post<ConfirmReply | { applied?: boolean; state: LaneState }>(p('/subtotal'), { confirm }),
 
     fix: () => api.get<FixData>(p('/fix'), { busy: 'Отваряне…' }),

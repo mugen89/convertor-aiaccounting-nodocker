@@ -48,6 +48,35 @@
   background-repeat: no-repeat; background-position: right 9px center; }
 .input.warn-tint { background: var(--input-warn); }
 
+/* ===== dates and times (DateInput / TimeInput, 2026-12-07): dd.mm.yyyy and 24 hours whatever the browser's language ===== */
+.date-input { position: relative; display: inline-flex; vertical-align: middle; width: 140px; flex: none; }
+.date-input > .input { width: 100%; padding-right: 30px; font-variant-numeric: tabular-nums; }
+.date-input > .input.sm { padding-right: 26px; }
+.date-btn { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 26px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 4px; background: transparent; color: var(--text-2); cursor: pointer; }
+.date-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--text); }
+.date-btn:disabled { cursor: default; color: var(--text-3); }
+.date-btn svg { width: 15px; height: 15px; }
+.input.sm + .date-btn { width: 22px; }
+.input.sm + .date-btn svg { width: 14px; height: 14px; }
+.date-input > .input[aria-invalid='true'], .time-input[aria-invalid='true'] { border-color: var(--danger); }
+.date-input > .input[aria-invalid='true']:focus, .time-input[aria-invalid='true']:focus { box-shadow: 0 0 0 3px var(--danger-soft); }
+.time-input { width: 80px; font-variant-numeric: tabular-nums; }
+.date-pop { padding: 8px; width: 256px; }
+.date-pop-head { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.date-pop-head .select { flex: 1 1 auto; min-width: 0; padding: 0 20px 0 7px; background-position: right 6px center; }
+.date-pop-head .select.year { flex: 0 0 70px; }
+.date-pop-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.date-pop-grid .wd { text-align: center; font-size: 11px; font-weight: 600; color: var(--text-3); padding: 3px 0; }
+.date-pop-grid button { height: 28px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font-size: 12.5px;
+  font-variant-numeric: tabular-nums; cursor: pointer; }
+.date-pop-grid button:hover:not(:disabled) { background: var(--accent-soft); }
+.date-pop-grid button.other { color: var(--text-3); }
+.date-pop-grid button.today { box-shadow: inset 0 0 0 1px var(--accent); }
+.date-pop-grid button.sel, .date-pop-grid button.sel:hover { background: var(--accent); color: var(--on-accent); }
+.date-pop-grid button:disabled { color: var(--text-3); opacity: .4; cursor: default; }
+.date-pop-foot { display: flex; align-items: center; margin-top: 6px; }
+
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field > label, .field-label { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .field .hint { font-size: 11.5px; color: var(--text-3); }

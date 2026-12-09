@@ -4,6 +4,7 @@ import { DataGrid, type GridHandle, type SelectionInfo } from '@/components/grid
 import type { CellWrite, EditOp, GridColumn, GridRow } from '@/components/grid/types';
 import { ui } from '@/lib/ui';
 import { useGridView } from '@/modules/shared/useGrid';
+import { GREEK_CLASS, GREEK_TINT, greekClass, greekTitle, isGreekCell } from '../greek';
 import {
   autoWidths,
   isConfirm,
@@ -128,7 +129,10 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
   const gv = useGridView(masterRows, columns);
   const masterWidths = useMemo(() => (data ? autoWidths(data.columns, data.rows) : {}), [data]);
   const masterWidthFor = useCallback((c: GridColumn) => masterWidths[c.key], [masterWidths]);
-  const masterTint = useCallback((row: GridRow) => (row.x?.issues ? 'var(--danger-soft)' : undefined), []);
+  const masterTint = useCallback(
+    (row: GridRow, col: GridColumn) => (isGreekCell(row, col) ? GREEK_TINT : row.x?.issues ? 'var(--danger-soft)' : undefined),
+    [],
+  );
 
   const onMasterSelection = useCallback((info: SelectionInfo) => {
     setSelIds(info.rowIds);
@@ -161,9 +165,13 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
     const t = row.cellTint?.[col.key];
     if (t === 'dup') return 'var(--grid-folder0)';
     if (t === 'viol') return 'var(--warn-soft)';
+    if (t === 'greek') return GREEK_TINT;
     return undefined;
   }, []);
-  const detailClass = useCallback((row: GridRow, col: GridColumn) => (row.cellTint?.[col.key] === 'viol' ? 'ail-viol' : undefined), []);
+  const detailClass = useCallback((row: GridRow, col: GridColumn) => {
+    const t = row.cellTint?.[col.key];
+    return t === 'viol' ? 'ail-viol' : t === 'greek' ? GREEK_CLASS : undefined;
+  }, []);
 
   const onDetailEdit = useCallback(
     async (writes: CellWrite[], op: EditOp) => {
@@ -372,6 +380,8 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
               readOnly
               rowSelect
               cellBackground={masterTint}
+              cellExtraClass={greekClass}
+              cellTitle={greekTitle}
               onSelectionChange={onMasterSelection}
               storageKey={cfg.storage + '.fixdocs'}
               widthFor={masterWidthFor}
@@ -397,6 +407,7 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
               <i className="lg-miss" /> липсва
               <i className="lg-dup" /> дубликат
               <i className="lg-viol" /> дан. период / к.22–24
+              <i className="lg-greek" /> гръцки букви → латински
             </span>
             <button
               className="btn sm"
@@ -413,6 +424,7 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
               rows={detailRows}
               cellBackground={detailTint}
               cellExtraClass={detailClass}
+              cellTitle={greekTitle}
               onEdit={onDetailEdit}
               onSelectionChange={onLineSelection}
               storageKey={cfg.storage + '.lines'}

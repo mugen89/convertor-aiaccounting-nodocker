@@ -23,10 +23,11 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         // through the протокол. False on the ordinary lane — no change there.
         public bool ForeignLayout { get; set; }
 
-        // „Валутни операции" chosen on the launcher (foreign export only): the
-        // validator then also checks the currency columns (U / Z) of every
-        // document that is not in EUR. Set by the lane before validating, like
-        // AccountingDateEqualsDocDate. (2026-11-16)
+        // „Вид Доставчик" on (foreign export only; „Валутни операции" alone
+        // 2026-11-16 → 2026-12-06, either choice since): the file carries the
+        // amount in the currency of every document that is not in EUR, so the
+        // validator also checks the currency columns (U / Z) of those. Set by
+        // the lane before validating, like AccountingDateEqualsDocDate.
         public bool CurrencyOperations { get; set; }
 
         public List<AiPurchaseDocument> Documents { get; } = new List<AiPurchaseDocument>();

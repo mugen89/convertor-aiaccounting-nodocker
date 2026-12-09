@@ -163,6 +163,7 @@ predictable.
 - [ ] Customers: Потребители → **Импорт от keys.db** (the desktop key generator's database — preview, then per key: new account with an invitation link / onto an existing account / skip), or create them by hand. Do not copy the office database to production unless you want the office accounts there too.
 - [ ] AI Accounting platform: Настройки и API → generate the API key (if the integration is used).
 - [ ] Backups scheduled and one restore tested.
+- [ ] Outbound HTTPS to `www.bnb.bg`: „Валутни курсове“ downloads the exchange rates from БНБ's site (check from the server: `curl -sI https://www.bnb.bg/` → 200). Without it nothing else breaks, but the rates stay empty and „Вид Клиент“ in „Счетоводство Плюс - Приходи“ finds no rate.
 - [ ] Run the checks against the new install (README → Fidelity; `tools/auth-flows.mjs`, `tools/site-flows.mjs`, `tools/service-flows.mjs`, `tools/ui-check/run.ps1 service.mjs -Role admin -Base …`).
 
 ## 8. Known gaps — fix before going on the internet

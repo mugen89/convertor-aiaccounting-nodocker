@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import { DateInput, TimeInput } from '@/components/DateInput';
 import { Callout, Field, Modal } from '@/components/ui';
 import { ui } from '@/lib/ui';
 import { NewsBody } from '@/pages/News';
@@ -249,7 +250,11 @@ function NewsDialog({
             <label className="row" style={{ gap: 6 }}>
               <input type="radio" checked={when === 'at'} onChange={() => setWhen('at')} /> {item ? 'Дата на публикуване' : 'Насрочи за'}
             </label>
-            <input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} disabled={when !== 'at'} style={{ width: 210 }} />
+            {/* at: yyyy-MM-ddTHH:mm — the day and the hour in two boxes (dd.mm.yyyy, 24 h) */}
+            <span className="row" style={{ gap: 6 }}>
+              <DateInput value={at.slice(0, 10)} onChange={(d) => d && setAt(d + at.slice(10))} disabled={when !== 'at'} ariaLabel="Дата на публикуване" />
+              <TimeInput value={at.slice(11, 16)} onChange={(t) => setAt(at.slice(0, 11) + t)} disabled={when !== 'at'} style={{ width: 70 }} ariaLabel="Час на публикуване" />
+            </span>
           </div>
           {item && item.published && (
             <Callout kind="info">

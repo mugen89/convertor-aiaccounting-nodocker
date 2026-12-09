@@ -104,7 +104,8 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
             FlagDuplicates(batch);
         }
 
-        // „Валутни операции" (foreign export): a document in a currency other
+        // „Вид Доставчик" on (foreign export; „Валутни операции" alone until
+        // 2026-12-06, both choices since): a document in a currency other
         // than EUR books its total in that currency (Σ col Z) beside the EUR
         // amount, and Счетоводство Плюс derives the exchange rate from the two.
         // So such a document needs ONE currency, a Z on every line, and a Z total

@@ -21,6 +21,8 @@ namespace SchetiSalesConvertor.Web.Auth
     //   news, news_reads — „Новини“ and who has read them (News/NewsStore)
     //   desktop_keys — the desktop key generator's keys brought in by the admin
     //                  (Auth/DesktopKeys)
+    //   rate_tables, rates, rate_days, rate_currencies — the exchange rates,
+    //                  the same for every account (Rates/RateStore, 2026-12-06)
     public static class CoreDb
     {
         public const string Schema = "core";
@@ -194,7 +196,7 @@ CREATE TABLE IF NOT EXISTS desktop_keys (
     imported_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     imported_by TEXT        NOT NULL DEFAULT '',
     user_id     BIGINT      NULL REFERENCES users(id) ON DELETE SET NULL
-);";
+);" + SchetiSalesConvertor.Web.Rates.RateStore.Schema;
                 cmd.ExecuteNonQuery();
             }
         }

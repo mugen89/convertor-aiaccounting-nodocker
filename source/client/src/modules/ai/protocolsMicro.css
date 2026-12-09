@@ -21,6 +21,14 @@
 .apm-client .apm-hint { padding-left: 2px; max-width: 470px; overflow: hidden; text-overflow: ellipsis; }
 .apm-hint.ok { color: var(--ok); font-weight: 600; }
 .apm-hint.warn { color: var(--warn); font-weight: 600; }
+/* AI протоколи — „Сч. папка" (2026-12-07, the owner: "users forget to fill it in"): in a frame, in yellow with
+   „Попълнете папката" while it is empty or „0"; Конвертирай asks first then */
+.apm-folder { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 8px 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.apm-folder > label { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.apm-folder .input { width: 76px; height: 26px; font-size: 13.5px; font-weight: 700; text-align: center; }
+.apm-folder.unset { border-color: var(--warn-border); background: var(--warn-soft); box-shadow: inset 3px 0 0 var(--warn-strong); }
+.apm-folder-warn { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 650; color: var(--warn-text); white-space: nowrap; }
+.apm-folder-warn svg { width: 14px; height: 14px; flex: none; color: var(--warn-strong); }
 .btn.apm-main { font-weight: 650; }
 
 /* ----- the collapsible settings frame ----- */

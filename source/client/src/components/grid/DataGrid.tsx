@@ -51,6 +51,8 @@ export interface DataGridProps {
   locks?: Record<string, boolean>;
   cellBackground?: (row: GridRow, col: GridColumn, colIndex: number) => string | undefined;
   cellExtraClass?: (row: GridRow, col: GridColumn) => string | undefined;
+  /** a cell's tooltip; without one, long text shows itself */
+  cellTitle?: (row: GridRow, col: GridColumn) => string | undefined;
   onEdit?: (writes: CellWrite[], op: EditOp, label: string) => void | Promise<void>;
   onSelectionChange?: (info: SelectionInfo) => void;
   onRowDoubleClick?: (row: GridRow) => void;
@@ -684,7 +686,7 @@ export const DataGrid = forwardRef<GridHandle, DataGridProps>(function DataGrid(
         const text = v === null || v === undefined ? '' : String(v);
         content = (
           <>
-            <span className="t" title={text.length > 22 ? text : undefined}>
+            <span className="t" title={props.cellTitle?.(row, col) ?? (text.length > 22 ? text : undefined)}>
               {text}
             </span>
             {col.kind === 'combo' && !col.readOnly && !locked ? <ChevronDown className="chev" /> : null}

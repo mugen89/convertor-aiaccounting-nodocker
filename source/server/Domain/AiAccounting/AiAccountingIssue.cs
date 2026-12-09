@@ -8,6 +8,10 @@
         DuplicateDocument,       // same type + number + counterparty EIK as another doc
         AccountingDateViolation, // doc date's month is later than the tax period (col H)
         SubtotalExcludedColumn,  // base lands in ledger col 22..25, which must stay out of к.9
+        // Web, 2026-12-06 — „Клиент във валута" only (Web/AiSales/AiSalesCurrency):
+        // a document in another currency with no rate, or whose lines name
+        // different currencies (col T). Cell-level ones are painted like a violation.
+        CurrencyProblem,
     }
 
     // One validation problem found on a document.

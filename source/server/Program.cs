@@ -21,6 +21,7 @@ using SchetiSalesConvertor.Web.Account;
 using SchetiSalesConvertor.Web.Auth;
 using SchetiSalesConvertor.Web.Infrastructure;
 using SchetiSalesConvertor.Web.Newsfeed;
+using SchetiSalesConvertor.Web.Rates;
 using SchetiSalesConvertor.Web.Sales;
 using SchetiSalesConvertor.Web.Site;
 
@@ -139,6 +140,11 @@ _ = Task.Run(async () =>
         await Task.Delay(TimeSpan.FromMinutes(30));
     }
 });
+// the exchange rates (Web/Rates): a minute after start, then every 30 minutes —
+// the daily update once its hour (05:00 by default) has come and it has not run
+// today; the admin's „Пълно изтегляне" any time
+RatesService.Start(app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("rates"));
+
 if (Mailer.Configured) log.LogInformation("E-mail: {Host}:{Port} as {From}.", Mailer.Host, Mailer.Port, Mailer.From);
 else log.LogInformation("E-mail is not configured (SCHETI_SMTP_HOST / SCHETI_SMTP_FROM) — password links and reminders go through the admin.");
 
@@ -211,6 +217,8 @@ app.MapIntegration();
 app.MapAccount();
 app.MapSite();
 app.MapSiteAdmin();
+app.MapRates();
+app.MapRatesAdmin();
 app.MapSales();
 ModuleRegistry.MapAll(app);
 

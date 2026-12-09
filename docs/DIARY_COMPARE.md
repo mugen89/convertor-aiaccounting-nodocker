@@ -32,6 +32,7 @@ the report; its rules are followed below.
 | НАП (field 1, „Справка от НАП“) | the report: 11 title rows (company „Име:“, ЕИК „Булстат:“, the months), header in row 12 — `Идент. № на доставчика ВИН · Наименование · Период · № на документ · Тип на документ („01 - Фактура“) · Дата на издаване · Предмет на доставка · 0210: Сума на ДО · 0220: Начислен ДДС`, data from row 16 | `Parsing/NapDeclaredSalesParser.cs` (new) |
 | Счетоводство+ (field 2) | the accumulated diary, pipe CSV (`ФИРМА|` / `Дневник Покупки|` / `Год.|Месец|№|…|8a|9…15|`) | `Parsing/SchetiPipeCsvParser.cs` (was `NapPipeCsvParser`, now `TypicalSide = Accounting`) |
 | Счетоводство+ (field 2) | the monthly „ДНЕВНИК ПОКУПКИ“ Excel exports | `Parsing/SchetiSheetParser.cs` (unchanged) |
+| any accounting program (field 2, since 2026-11-30) | NAP's own file of the purchase diary, **ПОКУПКИ.TXT** (POKUPKI.TXT): fixed width, 274 characters a line, Windows-1251 — see the section below | `Parsing/NapPurchasesTxtParser.cs` (new) |
 
 A declaration carries a base and a VAT amount only (`DiaryRecord.Declared`):
 
@@ -83,6 +84,66 @@ A declaration carries a base and a VAT amount only (`DiaryRecord.Declared`):
   to **clarify with the supplier**, and the second correction
   list is „Списък за изясняване с доставчиците“ (`/export/corrections` target `nap`).
 * **The company check** ignores the legal form („Примерна Фирма“ = „ПРИМЕРНА ФИРМА ЕООД“).
+
+## ПОКУПКИ.TXT — the months from another program (since 2026-11-30)
+
+**Why:** a client taken over during the year brings its first months from its former program as NAP's
+`ПОКУПКИ.TXT` files (one per month) and the following months from Счетоводство+ (the accumulated CSV); all of
+them are compared together against NAP's report to see the issues. More months' files are expected.
+
+The record (positions 1-based; `NapPurchasesTxtParser` keeps them as constants):
+
+| pos. | width | field | read as |
+|---|---|---|---|
+| 1 | 15 | the company's ИН по ЗДДС | `ImportResult.CompanyId` (the most common one; several → a warning) |
+| 16 | 6 | the tax period ГГГГММ | the row's period (`PeriodSource.Row`) — a line without a valid one is skipped with a warning |
+| 22 | 4 | branch | `Branch` |
+| 26 | 15 | № in the diary | `LineNo` (the numbering check runs per period, as for the other formats) |
+| 41 | 2 | document type code | written as NAP's report writes it: „01 - Фактура“, „09 - Протокол / друг документ“ (an unknown code stays as it is) |
+| 43 | 20 | document number | `DocNo` |
+| 63 | 10 | document date дд/мм/гггг | `DocDate` |
+| 73 | 15 | the counterparty's ИН | `CounterpartyId` |
+| 88 | 50 | the counterparty's name | `CounterpartyName`; **`NameCut`** when it fills the field (see below) |
+| 138 | 30 | goods / services | `Description` (cut at 30 by the format; descriptions are compared only on request) |
+| 168 | 7 × 15 | кол. 9 … 15, right-aligned, „.“ decimal | `Amounts` |
+| 273 | 2 | supply under чл. 163а / import under чл. 167а ЗДДС | `Col8a` (кол. 8а) |
+
+* **Recognised by its content**, not its name: most of the first 50 lines must be records (a valid period
+  and seven amounts where they belong). A line cut short of 272 characters is skipped with a warning; lines
+  whose trailing spaces an editor removed, LF line ends and a DOS end-of-file mark (Ctrl+Z) are fine.
+* **An accounting-side format** (`TypicalSide = Accounting`): put into the НАП list, the move is offered, as
+  for the Счетоводство+ exports. On the accounting side it simply joins the other files — the records of all
+  the files of a side are compared together, so ПОКУПКИ.TXT for 01 – 04 and the CSV for 05 – 09 make one
+  diary. The checks that matter for such a set keep working: a month in two files is „възможно двойно
+  отчитане“; a document booked by both programs is one group with two lines — „Дублиран документ“ /
+  „Дублирани“ (when both months are in the selected period).
+* **The company check by ИН:** the file has the company's ИН but no name. `ImportDiagnostics.CheckOverlaps`
+  now also compares `CompanyId` — NAP's report („Булстат:“, kept since this change) and every ПОКУПКИ.TXT —
+  „BG123456789“ = „123456789“; a different one → „Файловете са на различни фирми: ЕИК … (…); ЕИК … (…)“
+  (the same notice banner as for names). The file's tooltip and the import log name such a file's company
+  „ИН по ЗДДС BG…“.
+* **Names cut at 50:** the format cuts the counterparty's name at 50 characters. A name that fills the field
+  is marked (`DiaryRecord.NameCut`); `DiffEngine.SameName` takes a full name on the other side that begins
+  with it as the same name (no „Контрагент“ note). Only those records are marked — the other formats compare
+  names exactly as before.
+* **ПРОДАЖБИ.TXT** (the sales diary of the same family: the same first fields, more amount columns after
+  position 272) is recognised and refused: „Файлът е дневник за продажбите във формата за НАП (ПРОДАЖБИ.TXT) –
+  поддържат се само дневници за покупките.“ Any other text file is still „не прилича нито на справка от НАП,
+  нито на дневник за покупките“ (the message now names ПОКУПКИ.TXT too).
+* Texts: the second field's tooltip, the start screen's step 2, the help („Файловете“: a section on
+  ПОКУПКИ.TXT and on a client taken over mid-year; the FAQ on different companies), the public guide and the
+  legend's first line („…дневникът за покупките на фирмата (от Счетоводство+ или файловете ПОКУПКИ.TXT за НАП)“).
+
+**A real set** (client C, taken over during the year: the report 01 – 09.2026, 1311 declarations; ПОКУПКИ.TXT
+03.2026 — 436 lines, 04.2026 — 530; the Счетоводство+ CSV 05 – 09.2026 — 3043): one company, no month twice,
+common period 03 – 09.2026. Defaults: 603 match, 110 „Само период“, 51 differ, 15 probable, 1 other period,
+275 only in NAP, 3220 only in the books — almost all of them self-charge protocols of foreign suppliers
+(the TXT files hold 689 of them). **For such a client turn on „Не се очакват в НАП“**: then 3158 are set apart
+and 404 documents are left to review (62 only in the books). Among the former program's documents (9 probable
+pairs, 1 in another period): 8 invoices of 3 suppliers booked under another ИН than the one they declare
+(paired by number, date and amount), a number with a wrong digit, a credit note with another date.
+
+On the office installation since 2026-11-30; in this package since 2026-12-04.
 
 ## Origin — the standalone app; the web engine is on its own since 2026-11-17
 
@@ -183,6 +244,19 @@ purple / magenta / indigo in this app.
 
 ## Verification
 
+**2026-11-30 (ПОКУПКИ.TXT):** `tools/diary-flows.mjs` **84/84** (the 68 before it unchanged — client A's pair
+still 56 / 260 / 54 / 4 / 120 / 29, client B 116 / 41 / 38 — and 16 for the new set: the report 1311, a TXT put
+into the НАП list offered to move, the two TXT and the CSV together 4009 rows in month order, the company by ИН,
+no notice, common period 03 – 09.2026, the TXT records' types „01 - Фактура“, the counts above with and without
+„Не се очакват“, the 8 pairs under another ИН read from the TXT, the full report's legend; built in memory from
+the sample: ПРОДАЖБИ.TXT refused, another company's file → „различни фирми“ by ЕИК, lines without trailing spaces
+read in full); `ui-check/diary-compare.mjs` **54/54** (with the takeover set mounted as `/takeover`: field 2 and
+the start screen name ПОКУПКИ.TXT, the three files through the file chooser in month order, the tooltip's ИН, no
+banner, Сравни 03 – 09.2026). Outside the server, a harness over the engine's sources: the edge cases (a Ctrl+Z
+end mark, a line cut short, a plain text file), the cut-name rule both ways, and no other text file taken for
+ПОКУПКИ.TXT (the AI Accounting and Счетоводство+ import .txt files, the demo exports, the old CSV still go to
+their own readers).
+
 **2026-11-17 (the reworked inputs):**
 
 | Check | Result |
@@ -195,17 +269,29 @@ byte-identical with the original engine, the 28 reports identical; `diary-flows.
 40/40 and `ui-check/diary-compare.mjs` 26/26 on the then-inputs (the CSV as NAP's).
 
 ```powershell
-node tools/diary-flows.mjs http://localhost:8108 [reports-folder] [data-root] [second-pair-folder]
-.\tools\ui-check\run.ps1 diary-compare.mjs -Mount "D:\01_Organized\App Diary Compare:/diary"
+node tools/diary-flows.mjs http://localhost:8108 [reports-folder] [data-root] [second-pair-folder] [takeover-folder]
+.\tools\ui-check\run.ps1 diary-compare.mjs -Mount "D:\01_Organized\App Diary Compare:/diary","<takeover folder>:/takeover"
 ```
+
+`diary-flows.mjs` signs in on its own throwaway accounts — run it **without** `auth-preload.mjs` (with it, the
+„visitor“ is signed in and its two checks fail).
 
 The checks read the standalone app's sample folder (`D:\01_Organized\App Diary
 Compare`, the real pair in „Scheti Full File“) and, when it is there, the client B
-pair in `D:\Work In Progress\00 For Upgrade\001 Проверка Дневници\New folder` —
-those files are real client data and are not copied into this repository.
+pair in `D:\Work In Progress\00 For Upgrade\001 Проверка Дневници\New folder` and the
+takeover set (client C) — those files are real client data and are not copied into this repository.
 
 ## Open
 
+* **ПОКУПКИ.TXT (2026-11-30):** client C's files for 01 and 02.2026 are still to come — they join the set as
+  they are; the counts in `diary-flows.mjs` are pinned to the three files by name. Only the 274-character
+  record has been seen (the format as filed in 2026); older ones without the 163а code (272) read too. A
+  ПОКУПКИ.TXT on the НАП side (what the company filed, against the books) is possible — the move is only
+  offered — but then the НАП side is not a declaration and the report's rules (`Declared`) are off; not
+  asked for.
+* **For a company with many self-charge protocols** (client C: ~3 000) the default view is crowded with
+  „Само в счет.“ — „Още настройки“ → „Не се очакват в НАП“ is the answer; whether the tool should suggest it
+  is open.
 * **Sales diaries** are not compared (as in the original) — a new feature, not
   part of this port.
 * First real files 2026-11-17 (two client companies); still „✓ Тествано — но

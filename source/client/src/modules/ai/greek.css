@@ -1,0 +1,9 @@
+/* A № whose Greek letters became Latin (2026-12-03, greek.ts): the cell's soft
+   blue (cellBackground) plus a blue bar on its left edge, the way ail-viol marks
+   a tax-period cell in amber (lanes/lanes.css). Imported by greek.ts, so every
+   page that marks such a cell has the rule. */
+.dg-cell.ail-greek::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--info); }
+/* The soft blue is the theme's own, so the theme's text goes on it: the dark
+   themes put near-black text on every tinted cell (--grid-tinted-text, made for
+   the bright colours users pick for diaries), unreadable on a dark blue. */
+.dg-cell.tinted.ail-greek:not(.invalid) { color: var(--text); }

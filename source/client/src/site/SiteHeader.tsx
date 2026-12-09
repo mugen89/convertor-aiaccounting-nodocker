@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   Check,
+  Coins,
   Contrast,
   FileCog,
   FolderArchive,
@@ -115,6 +116,17 @@ export function SiteHeader({ me }: { me: Me | null }) {
             <FileCog />
             <span className="topbar-tool-label">Номенклатура</span>
           </button>
+        )}
+        {me && (
+          <NavLink
+            to="/rates"
+            className={({ isActive }) => 'topbar-tool' + (isActive ? ' open' : '')}
+            title="Валутни курсове — курсовете на БНБ / ЕЦБ по дни и експорт в Excel"
+            aria-label="Валутни курсове"
+          >
+            <Coins />
+            <span className="topbar-tool-label">Курсове</span>
+          </NavLink>
         )}
         <ThemeMenu signedIn={!!me} />
         {me ? (
@@ -284,6 +296,9 @@ function UserMenu({ me, onDocTypes }: { me: Me; onDocTypes: () => void }) {
           <button className="item" onClick={onDocTypes}>
             <FileCog /> Номенклатура документи
           </button>
+          <Link to="/rates">
+            <Coins /> Валутни курсове
+          </Link>
           {me.access.isAdmin && (
             <Link to="/admin">
               <Shield /> Администрация

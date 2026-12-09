@@ -72,6 +72,21 @@ namespace SchetiSalesConvertor.AiAccounting
         public string FolderCode { get; set; }        // AT
         public string OperationName { get; set; }     // AU
 
+        // Web, 2026-12-03: D as the file (or an edit) gave it when it held Greek
+        // letters — DocNumber carries them in Latin (GreekLetters). Null otherwise.
+        public string DocNumberGreek { get; set; }
+
+        // Every write of D — the parser and the editor — comes here. The same
+        // number written again (a column fill) keeps how it came.
+        public void SetDocNumber(string value)
+        {
+            string original;
+            string latin = GreekLetters.ToLatin(value, out original);
+            if (original == null && string.Equals(latin, DocNumber, StringComparison.Ordinal)) return;
+            DocNumber = latin;
+            DocNumberGreek = original;
+        }
+
         // ===== PARSED =====
         public DateTime? DocDate => AiAccParse.Date(RawDocDate);
         public DateTime? UploadDate => AiAccParse.Date(RawUploadDate);
@@ -160,7 +175,7 @@ namespace SchetiSalesConvertor.AiAccounting
                 case AiAccountingColumns.GroupIndex:       GroupIndex = value; break;
                 case AiAccountingColumns.DocType:          DocType = value; break;
                 case AiAccountingColumns.DocCode:          DocCode = value; break;
-                case AiAccountingColumns.DocNumber:        DocNumber = value; break;
+                case AiAccountingColumns.DocNumber:        SetDocNumber(value); break;
                 case AiAccountingColumns.DocDate:          RawDocDate = value; break;
                 case AiAccountingColumns.TaxPeriod:        TaxPeriod = value; break;
                 case AiAccountingColumns.CounterpartyName: CounterpartyName = value; break;

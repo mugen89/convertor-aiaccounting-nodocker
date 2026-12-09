@@ -5,6 +5,7 @@ using System.Text;
 using SchetiSalesConvertor.AiAccounting;
 using SchetiSalesConvertor.AiAccounting.Protocols;
 using SchetiSalesConvertor.DB;
+using SchetiSalesConvertor.Web.AiCommon;
 using SchetiSalesConvertor.Web.Infrastructure;
 
 namespace SchetiSalesConvertor.Web.AiProtocols
@@ -327,6 +328,8 @@ namespace SchetiSalesConvertor.Web.AiProtocols
                 + ",  с предупреждения: " + warnings);
             if (noEik > 0) Line(sb, "Без ЕИК / ДДС №: " + noEik);
             if (grossed > 0) Line(sb, "к.9 (без ДК) увеличена с ДДС: " + grossed);
+            string greek = GreekLine(batch);
+            if (greek != null) Line(sb, greek);
 
             var order = AiProtocolValidator.OutputOrder(batch, s);
             if (s.Sequential && order.Count > 0)
@@ -339,6 +342,25 @@ namespace SchetiSalesConvertor.Web.AiProtocols
             else if (included > 0)
                 Line(sb, "Няма блокиращи проблеми — готови за конвертиране.");
             return sb.ToString();
+        }
+
+        // Web, 2026-12-03 — the included rows whose invoice or protocol № came
+        // with Greek letters, in one line (null when there are none).
+        private static string GreekLine(AiProtocolBatch batch)
+        {
+            int n = 0;
+            AiProtocolRow first = null;
+            foreach (var r in batch.Rows)
+            {
+                if (!r.Included || (r.InvoiceNoGreek == null && r.ProtocolNoGreek == null)) continue;
+                n++;
+                if (first == null) first = r;
+            }
+            if (n == 0) return null;
+            bool invoice = first.InvoiceNoGreek != null;
+            return AiLaneText.GreekNumbers("№ на фактура / протокол", n, "ред", "реда",
+                AiAccParse.Norm(invoice ? first.InvoiceNoGreek : first.ProtocolNoGreek),
+                AiAccParse.Norm(invoice ? first.InvoiceNo : first.ProtocolNo), "В «Преглед / Поправи»");
         }
 
         private static void Line(StringBuilder sb, string text)

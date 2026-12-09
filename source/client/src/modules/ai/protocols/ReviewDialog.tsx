@@ -5,6 +5,7 @@ import { DataGrid, type GridHandle, type SelectionInfo } from '@/components/grid
 import type { CellWrite, EditOp, GridColumn, GridRow } from '@/components/grid/types';
 import { ui } from '@/lib/ui';
 import { useGridView, useRowStore } from '@/modules/shared/useGrid';
+import { GREEK_TINT, greekClass, greekTitle } from '../greek';
 import { OperationsDialog } from './OperationsDialog';
 import { aiProtocolsApi, useUiPending, type AiProtocolSettings, type AiProtocolWork, type OperationRule, type ReviewInfo, type ReviewView } from './types';
 
@@ -16,7 +17,8 @@ import { aiProtocolsApi, useUiPending, type AiProtocolSettings, type AiProtocolW
 //   grey  — an excluded row („Вкл." unticked — neither validated nor written)
 // The „→" columns on the right are read-only: exactly what the file carries.
 
-const TINT: Record<string, string> = { warn: 'var(--grid-folder0)', ok: 'var(--ok-soft)' };
+// 'greek' = a № whose Greek letters became Latin (../greek.ts)
+const TINT: Record<string, string> = { warn: 'var(--grid-folder0)', ok: 'var(--ok-soft)', greek: GREEK_TINT };
 
 interface Refreshed {
   rows: GridRow[];
@@ -105,7 +107,10 @@ export function ReviewDialog(props: {
     const t = row.cellTint?.[col.key];
     return t ? TINT[t] : undefined;
   }, []);
-  const cellExtraClass = useCallback((row: GridRow) => (row.x?.excluded ? 'aip-excluded' : undefined), []);
+  const cellExtraClass = useCallback(
+    (row: GridRow, col: GridColumn) => [row.x?.excluded ? 'aip-excluded' : '', greekClass(row, col) ?? ''].join(' ').trim() || undefined,
+    [],
+  );
 
   // ShowIssues — for the current row.
   const details = (sel.active?.x?.details as string[] | undefined) ?? [];
@@ -189,6 +194,7 @@ export function ReviewDialog(props: {
           onViewChange={gv.setView}
           cellBackground={cellBackground}
           cellExtraClass={cellExtraClass}
+          cellTitle={greekTitle}
           onEdit={onEdit}
           onSelectionChange={setSel}
           storageKey="ai-protocols-review"

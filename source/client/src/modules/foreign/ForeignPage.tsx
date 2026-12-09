@@ -23,6 +23,7 @@ import {
   UserX,
   X,
 } from 'lucide-react';
+import { DateInput } from '@/components/DateInput';
 import { DataGrid, type GridHandle, type SelectionInfo } from '@/components/grid/DataGrid';
 import type { CellWrite, EditOp, GridColumn, GridRow } from '@/components/grid/types';
 import { ui } from '@/lib/ui';
@@ -547,7 +548,7 @@ export default function ForeignPage() {
               </div>
               <div className="setter" title="Счетоводна дата на РАЗХОДИТЕ — никога преди датата на документа">
                 <span className="slabel">Сч. дата пок.:</span>
-                <input className="input sm" type="date" style={{ width: 132 }} value={purchDate} onChange={(e) => setPurchDate(e.target.value)} />
+                <DateInput className="input sm" style={{ width: 132 }} value={purchDate} onChange={setPurchDate} ariaLabel="Сч. дата пок." />
                 <button className="btn sm" disabled={!hasData || !purchDate} onClick={() => void runSetter('/set/purchdate', { date: purchDate })}>
                   Приложи
                 </button>
@@ -558,7 +559,7 @@ export default function ForeignPage() {
             <div className="fq-line">
               <div className="setter" title="Счетоводна дата на ПРОТОКОЛИТЕ — периодът, в който се декларират">
                 <span className="slabel">Сч. дата прот.:</span>
-                <input className="input sm" type="date" style={{ width: 132 }} value={protoDate} onChange={(e) => setProtoDate(e.target.value)} />
+                <DateInput className="input sm" style={{ width: 132 }} value={protoDate} onChange={setProtoDate} ariaLabel="Сч. дата прот." />
                 <button className="btn sm" disabled={!hasData || !protoDate} onClick={() => void runSetter('/set/protodate', { date: protoDate })}>
                   Приложи
                 </button>

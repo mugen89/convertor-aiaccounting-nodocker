@@ -109,8 +109,12 @@ public sealed partial class NapDeclaredSalesParser : IDiaryParser
         var name = NameRx().Match(text);
         var id = IdRx().Match(text);
         if (name.Success) res.CompanyName = name.Groups["name"].Value.Trim();
-        if (id.Success) res.Info(null, $"Справка на НАП за {res.CompanyName ?? "фирмата"} (ЕИК {id.Groups["id"].Value}): " +
-                                       "документите, които доставчиците са обявили като продажби към фирмата.");
+        if (id.Success)
+        {
+            res.CompanyId = id.Groups["id"].Value; // 2026-11-30: checked against ПОКУПКИ.TXT, which has no company name
+            res.Info(null, $"Справка на НАП за {res.CompanyName ?? "фирмата"} (ЕИК {res.CompanyId}): " +
+                           "документите, които доставчиците са обявили като продажби към фирмата.");
+        }
     }
 
     private static void ReadRows(SheetGrid sheet, int headerRow, Dictionary<F, int> map, DiarySide side, ImportResult res)

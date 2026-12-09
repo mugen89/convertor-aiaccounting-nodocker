@@ -43,6 +43,9 @@ namespace SchetiSalesConvertor.Web.AiSales
             g.MapPost("/convert", (HttpContext ctx, AiConvertRequest req) =>
                 Reply.Ok(AiSalesLane.Convert(ctx.Workspace(), req)));
             g.MapPost("/split", (HttpContext ctx) => Reply.Ok(AiSalesLane.Split(ctx.Workspace())));
+            // „Вид Клиент" (until 2026-12-07 „Клиент във валута") — the rate's day for documents in another currency (2026-12-06)
+            g.MapPost("/rate-date", (HttpContext ctx, AiRateDateRequest req) =>
+                Reply.Ok(AiSalesLane.RateDate(ctx.Workspace(), req)));
             g.MapPost("/subtotal", (HttpContext ctx, AiConfirmRequest req) =>
                 Reply.Ok(AiSalesLane.SubtotalFromLauncher(ctx.Workspace(), req)));
 

@@ -21,6 +21,9 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         public string DocumentIndex { get; set; }   // A
         public string DocCode { get; set; }          // C (Scheti doctype code)
         public string DocNumber { get; set; }        // D
+        // Web, 2026-12-03: D as it came when it had Greek letters (DocNumber
+        // carries them in Latin) — the header line's, like DocNumber. Null otherwise.
+        public string DocNumberGreek { get; set; }
         public string RawDocDate { get; set; }       // E
         public string TaxPeriod { get; set; }        // H
         public string SupplierVat { get; set; }      // J
@@ -93,7 +96,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         public decimal SumCurrency { get; private set; }
 
         // A document of the foreign export in ONE currency that is not EUR —
-        // what „Валутни операции" books with its amount in that currency.
+        // what „Вид Доставчик" books with its amount in that currency.
         public bool IsForeignCurrency =>
             ForeignLayout && !MixedCurrency && Currency != null && Currency != "EUR";
 
@@ -101,7 +104,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         // only when PurchaseEmitOptions.CurrencyOperations is on.
         public decimal? CurrencyAmount => IsForeignCurrency ? SumCurrency : (decimal?)null;
 
-        // Set by AiPurchaseValidator when „Валутни операции" is on and this
+        // Set by AiPurchaseValidator when „Вид Доставчик" is on and this
         // document is (or partly is) in a currency other than EUR: then every
         // line needs its Z, and conflicting U cells are tinted in the editor.
         public bool CurrencyChecked { get; set; }
@@ -318,6 +321,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
             DocumentIndex  = AiAccParse.Norm(line.GroupIndex);
             DocCode        = line.DocCode;
             DocNumber      = line.DocNumber;
+            DocNumberGreek = line.DocNumberGreek;   // web, 2026-12-03
             RawDocDate     = line.RawDocDate;
             TaxPeriod      = line.TaxPeriod;
             SupplierName   = line.SupplierName;

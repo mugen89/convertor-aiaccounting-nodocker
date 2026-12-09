@@ -105,7 +105,7 @@ internal static class DiffEngine
         if (!declared && NormBranch(nf.Branch) != NormBranch(af.Branch))
             list.Add(new Difference(DiffKind.Branch, DiffSeverity.Info, "Клон", nf.Branch, af.Branch));
 
-        if (o.CompareNames && Keys.Text(nf.CounterpartyName) != Keys.Text(af.CounterpartyName))
+        if (o.CompareNames && !SameName(nf, af))
             list.Add(new Difference(DiffKind.Name, DiffSeverity.Info, "Контрагент", nf.CounterpartyName, af.CounterpartyName));
 
         if (o.CompareDescriptions && Keys.Text(nf.Description) != Keys.Text(af.Description))
@@ -195,6 +195,19 @@ internal static class DiffEngine
             && Eq(a[AmountCol.C12], n[AmountCol.C9] + n[AmountCol.C10]) && Eq(a[AmountCol.C13], n[AmountCol.C11]))
             return "кол. 12 и 13 – частичен данъчен кредит";
         return null;
+    }
+
+    /// <summary>
+    /// The names, tolerant as before (case, punctuation, alphabet look-alikes); web edition (2026-11-30): a name cut at its
+    /// field's width (<see cref="DiaryRecord.NameCut"/>, ПОКУПКИ.TXT) is the same as a full name that begins with it.
+    /// </summary>
+    private static bool SameName(DiaryRecord n, DiaryRecord a)
+    {
+        var kn = Keys.Text(n.CounterpartyName);
+        var ka = Keys.Text(a.CounterpartyName);
+        if (kn == ka) return true;
+        return (a.NameCut && ka.Length > 0 && kn.StartsWith(ka, StringComparison.Ordinal))
+               || (n.NameCut && kn.Length > 0 && ka.StartsWith(kn, StringComparison.Ordinal));
     }
 
     private static string NormBranch(string s)

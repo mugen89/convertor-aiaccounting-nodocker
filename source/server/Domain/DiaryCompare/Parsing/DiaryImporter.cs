@@ -43,6 +43,7 @@ public static class DiaryImporter
         new NapDeclaredSalesParser(),
         new SchetiPipeCsvParser(),
         new SchetiSheetParser(),
+        new NapPurchasesTxtParser(), // web edition (2026-11-30): ПОКУПКИ.TXT, e.g. from the client's former program
     ];
 
     public static ImportResult Import(string path, DiarySide side)

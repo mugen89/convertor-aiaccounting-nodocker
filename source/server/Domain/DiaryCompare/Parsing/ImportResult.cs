@@ -44,6 +44,13 @@ public sealed class ImportResult
     public string FormatName { get; set; } = "";
     public string? EncodingName { get; set; }
     public string? CompanyName { get; set; }
+
+    /// <summary>
+    /// Web edition (2026-11-30): the company's ЕИК / ИН по ЗДДС, as the file states it – NAP's report („Булстат:“) and
+    /// ПОКУПКИ.TXT (which has no company name). <see cref="ImportDiagnostics.CheckOverlaps"/> compares them.
+    /// </summary>
+    public string? CompanyId { get; set; }
+
     public string? Title { get; set; }
     public bool Failed { get; private set; }
     public List<DiaryRecord> Records { get; } = [];

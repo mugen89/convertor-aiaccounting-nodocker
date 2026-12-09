@@ -252,6 +252,15 @@ tr.muted-row td { color: var(--text-3); }
 .admin-card.attention li.warn { background: var(--warn-soft); }
 .admin-card.attention li.info { background: var(--info-soft); }
 .admin-card.attention li svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--text-2); }
+/* Администрация → Валутни курсове (2026-12-06) */
+.rates-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 18px; }
+.rates-facts > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rates-facts > div.wide { grid-column: 1 / -1; }
+.rates-facts span { font-size: 12px; }
+.rates-facts b { font-weight: 600; overflow-wrap: anywhere; }
+.ok-text { color: var(--ok-text); }
+.rates-bar { height: 8px; background: var(--border-soft); border-radius: 4px; overflow: hidden; }
+.rates-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .4s ease; }
 .grp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; background: #1b67a8; }
 .grp-dot.ai { background: #3d5566; }
 tr.warn-row td { background: var(--warn-faint); }
@@ -312,6 +321,7 @@ td.ellipsis { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white
 .topbar-tool svg { width: 16px; height: 16px; flex: none; }
 .topbar-tool:hover, .topbar-tool.open { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.24); color: #fff; }
 .topbar-tool:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
+a.topbar-tool { text-decoration: none; }   /* „Курсове" is a link to /rates */
 @media (max-width: 1440px) {
   .topbar-tool { width: 32px; padding: 0; justify-content: center; border-color: transparent; }
   .topbar-tool-label { display: none; }

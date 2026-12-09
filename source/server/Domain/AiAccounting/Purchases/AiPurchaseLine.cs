@@ -54,6 +54,21 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         public string Currency { get; set; }          // U  Валута (EUR / USD / …)
         public string RawCurrencyTotal { get; set; }  // Z  Обща сума продавач, in that currency
 
+        // Web, 2026-12-03: D as the file (or an edit) gave it when it held Greek
+        // letters — DocNumber carries them in Latin (GreekLetters). Null otherwise.
+        public string DocNumberGreek { get; set; }
+
+        // Every write of D — the parsers and the editor — comes here. The same
+        // number written again (a column fill) keeps how it came.
+        public void SetDocNumber(string value)
+        {
+            string original;
+            string latin = GreekLetters.ToLatin(value, out original);
+            if (original == null && string.Equals(latin, DocNumber, System.StringComparison.Ordinal)) return;
+            DocNumber = latin;
+            DocNumberGreek = original;
+        }
+
         // ===== PARSED =====
         public decimal Quantity   => AiAccParse.Dec(RawQuantity) ?? 0m;
         public decimal SellerBase => AiAccParse.Dec(RawSellerBase) ?? 0m;   // V
@@ -156,7 +171,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
             {
                 case AiPurchaseColumns.GroupIndex:       GroupIndex = value; break;
                 case AiPurchaseColumns.DocCode:          DocCode = value; break;
-                case AiPurchaseColumns.DocNumber:        DocNumber = value; break;
+                case AiPurchaseColumns.DocNumber:        SetDocNumber(value); break;
                 case AiPurchaseColumns.DocDate:          RawDocDate = value; break;
                 case AiPurchaseColumns.TaxPeriod:        TaxPeriod = value; break;
                 case AiPurchaseColumns.SupplierName:     SupplierName = value; break;

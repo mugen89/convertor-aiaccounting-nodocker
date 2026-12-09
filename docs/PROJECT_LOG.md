@@ -22,6 +22,883 @@ it: `source/Dockerfile` (sdk/aspnet 8.0), `scripts/install-ubuntu.sh`
 
 ---
 
+## 2026-12-07 (7) — „Валутни курсове“: the days before the euro in leva, as БНБ published them; every date field dd.mm.yyyy
+
+Two requests from the users of the rates page: Bulgaria took the euro on 01.01.2026, so the days before it are
+against the lev and should be shown so — the page showed them for one euro, which read as a strange conversion;
+and every date should be entered and shown as dd.mm.yyyy, the format the users know — the date boxes showed the
+browser's own format (mm/dd/yyyy in an English browser).
+
+- **The days before the euro.** BNB's tables before 01.01.2026 are the lev's: „Лева (BGN)“ is leva for the units
+  („За единица валута“, 1 … 100000), „Обратен курс: за един лев“ the units for one lev. From 2026 they are
+  „Чуждестранна валута за едно евро“ and „Евро за единица чуждестранна валута“, so the rate column turns round at
+  the change. The store keeps every table as published — e.g. USD on 30.12.2025 1.66355 / 0.601124 — but the page
+  and the Excel export showed every day for one euro, a leva day worked out through 1.95583 (USD 1.175697 per
+  euro, a number BNB never published). Now a day before 2026 is shown in leva: „Единици | Лева (BGN) | За 1 лев“
+  with BNB's own numbers, as written (six significant digits, no zeros added); a day of 2026 keeps „За 1 евро |
+  Евро за единица“ unchanged. A period across 01.01.2026 (one currency, every day) has both pairs, each row filling
+  its own. The note under the heading says „До 31.12.2025 курсовете са в лева (BGN), както ги е обявила БНБ.“; the
+  export has the columns of the eras it holds, explains each pair, and its source line is „Източник: БНБ (bnb.bg) —
+  до 31.12.2025 курсовете на лева, от 2026 г. референтните курсове на ЕЦБ.“
+  - Code: `RateLine` (`server/Web/Rates/RateStore.cs`) carries the table's base, units, rate and BNB's reverse
+    instead of a rate per euro; `RatesEndpoints.cs` (each line of `/api/rates/view`: `base`; `perEuro` / `euroPer`
+    for a day in euro, `units` / `leva` / `perLev` for a day in leva, the other pair null; the notes);
+    `RatesWorkbook.cs` (the columns of the eras present; the leva numbers in General, so a cell shows what BNB
+    wrote); `client/src/pages/Rates.tsx` (the columns per era, the lead text); the admin tab's text. No database
+    change.
+  - **The conversions are unchanged.** „Вид Клиент“, the only converter that uses the rates, takes
+    `ExchangeRate` (`RateStore.Find` → units per euro). The export's amounts are in euro, so euro × units per euro
+    is the right sum on a day of 2025 too: the leva rate through 1.95583 gives what the leva rate gives on the
+    sum in leva.
+- **Dates dd.mm.yyyy.** An `<input type="date">` shows the browser's own format (12/07/2026 in an English
+  Chrome), an `<input type="time">` 05:00 AM. New `client/src/components/DateInput.tsx` (a new shared component;
+  its styles are added to `client/src/styles/components.css`, nothing existing changed):
+  - `DateInput` — a text box in dd.mm.yyyy (it also reads 7.12.2026, 07/12/2026, 07122026 and 2026-12-07) with
+    a calendar of its own: Monday first, Bulgarian months, month and year lists, „Днес“, at page level like the
+    other popups. The value stays ISO (`''` for none), so no caller's logic and no API changed. A whole valid date
+    is passed on as it is typed; a wrong one is framed red, and the box shows the value again when it is left.
+    Escape closes the calendar first, wherever the focus is, and a dialog only after it.
+  - `TimeInput` — HH:mm, 24 hours.
+  - Used by every date field of the app: „Валутни курсове“ (the date) and the admin's tab (the starting date and
+    the hour); Активност (от / до); the user's card (активен от / до); Новини (the publish date and hour — was a
+    `datetime-local`); the converters' setters — Разходи (Сч. дата), Протоколи (дата на протокола, счетоводна
+    дата), Чуждестранни документи (Сч. дата пок. / прот.), Приходи (Дата на осчетоводяване…), „Счетоводство Плюс -
+    Протоколи“ (счетоводна дата) and „Курс към дата…“. No native date or time box is left. A rule for the
+    future in `PORTING_GUIDE.md` §6.
+- **Verified** on the office build, on a test copy with its own database (the rate tables copied, so nothing was
+  downloaded): `tools/rates-flows.mjs` **75/75** (11 new: 30.12.2025 has all 29 currencies in leva, USD 1 =
+  1.66355 лв. / 0.601124 за 1 лев, JPY for 100 units, leva × „за 1 лев“ ÷ units ≈ 1 on every line; USD over every
+  day: the days in leva, then those in euro; the exports' columns); the browser check of the rates pages as an
+  admin **37/37** (the date as dd.mm.yyyy; a typed 30.12.2025 → the leva columns and the note; 31.02.2026 framed
+  and put back; the calendar — Пн … Нд, the day in the box, Escape, „Днес“; the admin's starting date and hour);
+  „Курс към дата“ in the sales lane (61), and the service, admin, protocols, purchases, foreign, sales-dialogs, AI
+  and AI-protocols browser checks — all pass, no browser errors; the client typecheck. **This package's build**
+  (`docker build ./source`, the same as `app/`), on such a test copy: `tools/rates-flows.mjs` **75/75** and the
+  rates browser check **37/37**; its server also builds as C# 12.
+- **What an installation does:** nothing — the tables already downloaded are shown in their own terms.
+
+**In this package** since 2026-12-07 (`main`). On the live server (`ai-acc-version`): no new URLs, nothing for the
+database; `/api/rates/view` answers with the new fields (only the rates page reads it). No C# newer than 12. It runs
+on the office installation since the same day.
+
+---
+
+## 2026-12-07 (6) — „Валутни курсове“ from БНБ's own site (bnb.bg)
+
+The exchange rates are now taken from the official source, БНБ's own site. Nothing else changes: the calendar,
+the updater, the store, its tables, and what the pages, the export and „Вид Клиент“ get from them.
+
+- **What BNB offers.** The page „Валутни курсове на чуждестранни валути“
+  (`https://www.bnb.bg/Statistics/StExternalSector/StExchangeRates/StERForeignCurrencies/index.htm`) has a search
+  by date; its own download (`?downloadOper=true&group1=first&firstDays=DD&firstMonths=MM&firstYear=YYYY&search=true&showChart=false&showChartButton=false&type=XML`)
+  is one small file per day (~9 KB, UTF-8 with a BOM): `ROWSET` of `ROW` — the first (`GOLD` 0) is the header
+  (`TITLE` with the date, the words over the columns), every currency a `ROW` with `GOLD` 1 (`CODE`, `NAME_`,
+  `RATE`, `REVERSERATE`, `CURR_DATE`), the gold `GOLD` 2. Since 01.01.2026 the ECB's rates — units for one euro,
+  no units column; before that the lev's — leva for `RATIO` units (1 … 100000), back to 2000 and earlier (the
+  rouble is „n/a“ since 2022). A day without a table — a weekend, a Bulgarian holiday, a day not out yet — gets
+  BNB's page „Няма данни по избраните критерии“ (HTTP 200). The period search is no use here: three months at
+  most, not across 31.12.2025, one currency.
+- **What changed:** `server/Web/Rates/BnbSource.cs` (new: `BnbSource` — the requests, `BnbFile` — the reading) in
+  place of the previous source's page reader (removed); `RatesService.Source`; the page's „Източник:“
+  (`Source.Name` = „БНБ (bnb.bg)“) and the export's line („Източник: БНБ (bnb.bg), от 2026 г. референтните курсове
+  на ЕЦБ. Записано на …“); comments in `RateModel.cs` / `RateStore.cs` (in the schema only its SQL comment).
+  Docs: `APP_README.md`, `HANDOFF.md` §7 and this package's README §1 (outbound HTTPS to `www.bnb.bg`). No
+  database change.
+  - **The table in force.** The engine wants, for every day, the table in force that day (a Sunday has Friday's,
+    a holiday the last one before it). BNB answers only for the day of a table, so `BnbSource` asks the day
+    before on „Няма данни“, back to 14 days (Christmas with a weekend and a moved holiday is six).
+  - **Strict, as before:** the file must be of the asked day (every row's `CURR_DATE` too); leva or euro by the
+    header's own words („Лева (BGN)“ / „Чуждестранна валута за едно евро“), and they must agree with the date
+    (euro from 01.01.2026); the reverse rate must fit the rate; the sanity ranges (DKK, CZK, HUF, JPY) — for a
+    leva table through 1.95583, because BNB's leva tables have no row for the euro. The XML is read with DTDs
+    prohibited and no resolver.
+  - **Paced.** BNB's site protects itself against bursts: a test copy that asked four at a time (~13 requests a
+    second) got ~270 files in ~20 s, then the whole site refused that machine for about four minutes („This page
+    can't be displayed … The incident ID is …“, HTTP 200). So `BnbSource` sends one request at a time, one second
+    after the previous answer — a year is ~260 requests, some five minutes; the daily update is a handful. The
+    refusal page is recognised: the admin reads „Сайтът на БНБ (bnb.bg) временно отказва заявките на този
+    сървър…“, and for 20 minutes no request goes out (the running download's remaining pages fail at once; the
+    daily update tries again at its next check).
+- **Verified:**
+  - BNB against the 233 tables of 01.01–06.12.2026 the office installation had taken before: every date, currency,
+    unit and rate the same — 6,757 of 6,757. The stored reverse rates differ only for IDR and KRW (rounded to six
+    decimals before); nothing shows them — the pages compute 1 ÷ rate. No table on any of the 98 weekend days nor
+    on the nine weekday holidays (02.01, 03.03, 10.04, 13.04, 01.05, 06.05, 25.05, 07.09, 22.09) — exactly the
+    days the installation maps to an earlier table.
+  - The reader compiled outside the app — C# 12 on .NET 9 (Windows) and on .NET 8 (`sdk:8.0`, Linux) — on the 340
+    saved files: the 233 tables, 107 „no data“, none refused; the leva files of 2000, 2010, 2020 and 2025 read as
+    leva tables (DKK 7.4429 per euro in 2000). Live, the step back: a Monday before the day's publication → the
+    Friday in 4 requests, a Sunday → Friday (3), 02.01.2026 → 01.01 (2), Easter Monday 13.04.2026 → 09.04 (5),
+    28.12.2025 → 23.12.2025 in leva (6), 01.01.2000 → 30.12.1999 (3; USD 1.0046 per euro, the ECB's rate at the
+    end of 1999). Against a fake site serving the saved files: four asked at once go one at a time ~1.05 s
+    apart; after the refusal page the next days fail without a request.
+  - The app on a test copy with its own empty database: its first update took all of 2026 — 233 tables, 340
+    days — the same as the office installation's in every table, rate and the table of every day. Then an
+    earlier starting date and „Пълно изтегляне“ (through the admin's API): from 01.10.2025, 92 days in 91 s,
+    nothing refused; 15.12.2025 shows USD 1.1753 / JPY 182.32 per euro from the leva table, 24.12 and 28.12.2025
+    „Важи курсът от 23.12.2025.“, 31.12.2025 → 30.12.2025, 02.01.2026 → 01.01.2026. `tools/rates-flows.mjs`
+    **64/64** and the browser check of the rates pages (as an admin) passed against it.
+- **The tables already downloaded stay** (the same numbers); nothing to do on an installation that has them.
+
+**In this package** since 2026-12-07 (`main`). On the live server (`ai-acc-version`) the exchange rates need
+**outbound HTTPS to `www.bnb.bg`** — nothing else: no new URLs, no database change. No C# newer than 12. It runs on the office installation since the same day.
+
+---
+
+## 2026-12-07 (5) — This package brought up to date (`main`): the six entries below
+
+- **`source/`** — the changes of 2026-12-06 („Валутни курсове“; Чуждестранни разходи: a code only with a
+  currency), 2026-12-06 (2) („Клиент във валута“), 2026-12-07 («Количествени сметки» off by default in Приходи),
+  2026-12-07 (2) (Разходи refuses the foreign export) and 2026-12-07 (3) + (4) (Приходи: „Вид Клиент“, the sticky
+  «Действия»; Протоколи: the hidden ЕИК, the folder warning): 43 files, 12 of them new, each as it runs on the
+  office installation. The e-mail notice of new registrations (`SCHETI_OFFICE_EMAIL`) stays as it is — none of
+  these touches its files. Still .NET 9, as this branch was; nothing newer than C# 12.
+- **`app/`** rebuilt from this `source/` (the Docker build's `/app`, as README §9): `Scheti.Web.dll` / `.pdb`,
+  `wwwroot/index.html` and the page bundles change, two bundles are new (the rates page, an icon); every other file
+  is byte-identical to the 2026-12-04 build.
+- **`docs/`** — `APP_README.md` and this log, cleaned as before (no client names).
+- **What the server needs now:** **outbound HTTPS to `www.bnb.bg`** for the exchange rates (since 2026-12-07 (6); one file per day;
+  the requests carry the date and a generic user agent only). The daily update runs at 05:00 Bulgarian time by
+  default (Администрация → Валутни курсове) in every running copy of the app — a test copy on the same database
+  downloads too, so stop it after the test. The four rate tables appear by themselves in `core`
+  (`CREATE TABLE IF NOT EXISTS`). **New URLs:** the page `/rates`; `/api/rates/{info,view,export}` (every
+  signed-in account), `/api/admin/rates` (+ `/pull`, `/stop`), `POST /api/ai-sales/rate-date`.
+- **Verified** on that very build, run beside the office installation on its database (Production on 8118, a
+  Development copy on 8119): `ai-flows` **174/174**, `diary-flows` **84/84**, `site-flows` **30/30**,
+  `rates-flows` **64/64**; byte identity with the desktop — `compare-ai` **118/118**, `compare-sales` (18),
+  `compare-purchases` (8), `compare-protocols` (5), `compare-foreign`, `compare-aiprot-micro` (12) all identical;
+  in the browser `sales-currency.mjs` **59/59**, `aiprot-micro.mjs` **39/39**, `foreign-currency.mjs` **47/47**,
+  `rates.mjs` **23/23**, `greek-numbers.mjs` **24/24**, `site.mjs` **40/40**, `hub.mjs` **53/53**,
+  `diary-compare.mjs` **54/54**, `ai.mjs` no errors. (The tests live in the development repository, not here.)
+- **For `ai-acc-version`** (the live server: .NET 8, the sub-path): a trial merge of this `main` into it, made
+  locally and not pushed — one conflict, in this log (both sides add entries at the top: keep both, `main`'s
+  entries above „2026-11-27 — .NET 8“); the code merges by itself (`AiProtocolsPage.tsx` keeps `withBase` and gets
+  the hidden ЕИК and the folder warning; `Program.cs` maps the rates' endpoints after its `UsePathBase`, so they
+  answer under the sub-path). The new pages reach the server only through the API helpers and the router, which
+  `withBase` and the router's `basename` already cover. The merge builds with the .NET 8 SDK and passes the same
+  checks on ASP.NET Core 8.0.34 with the same numbers, byte identity included; under the sub-path
+  (`SCHETI_BASE_PATH=/app/convertor`) `ai-flows` **174/174**, `rates-flows` **64/64**, `site-flows` **30/30**, and
+  in the browser `rates.mjs` **23/23**, `sales-currency.mjs` **59/59**, `aiprot-micro.mjs` **39/39**, `ai.mjs` no
+  errors. So the other programmer can merge `main` into `ai-acc-version` as it is; the live server then needs the
+  outbound HTTPS above.
+
+---
+
+## 2026-12-07 (4) — Протоколи: „ЕИК на клиента“ hidden, „Сч. папка“ warns before «Конвертирай»
+
+**Asked for**, with a screenshot of the протоколи page: hide „ЕИК на клиента“ — it was needed while the export was
+in development and now only confuses — and make „Сч. папка“ stand out, because users forget to fill it in: when it
+is empty or 0, «Конвертирай» warns (a warning, not a refusal).
+
+### What changed (the browser only)
+
+- **„ЕИК на клиента“ hidden.** The current export names its client above the header („ИМЕ dd.MM.yyyy“ | ЕИК) and
+  «Провери» takes the ЕИК from there (`ApplyClientFromFile`, unchanged). The field shows only when it is needed: a
+  file without its client's ЕИК — every sample in the repository is such an older file — or a «Конвертирай» that
+  asked for it (the server's refusal is unchanged). Hiding it always would have left such a file impossible to
+  convert. A new file hides it again.
+- The line under the group says where the client comes from: „Клиентът се чете от файла при «Провери».“ before the
+  check, „Клиент от файла: <name>“ (green), or „⚠ Файлът не съдържа ЕИК на клиента — въведете го (9 или 13 цифри).“
+  (yellow) with the field.
+- **„Сч. папка“** has its own frame, with the label and the value in bold. While it is empty or „0“ the frame is
+  yellow (the theme's warning colours, a bar on the left) with „⚠ Попълнете папката“. The ribbon group is now
+  „Клиент и папка“.
+- **«Конвертирай» with the folder empty or 0 asks first** — a warning, not a refusal: „„Сч. папка“ не е попълнена
+  (празна или „0“) — протоколите ще се запишат с папка 0. / Попълнете папката или конвертирайте въпреки това.“
+  „Отказ“ is the default and goes back to the field with the 0 selected; „Конвертирай“ goes on as before (the file
+  with папка 0).
+- Guide („Файл, клиент и папка“, the issue about «Конвертирай»), README.
+
+### Where
+
+`client/src/modules/ai/AiProtocolsPage.tsx`, `protocolsMicro.css`; `client/src/site/guides.ts`, `README.md`;
+`tools/ui-check/aiprot-micro.mjs`.
+
+### Verified
+
+- `tools/ui-check/aiprot-micro.mjs`: 39 checks. It had not run since the page moved from `ail-` to `apm-` class
+  names (it stopped at the first `.ail-file`), so its selectors are brought up to date. New checks:
+  - the folder's yellow frame and „Попълнете папката“;
+  - the hidden field and its line before «Провери»;
+  - the field with the warning for a file without the ЕИК;
+  - the warning on «Конвертирай»: Конвертирай / Отказ, „Отказ“ the default, nothing written, back in the field;
+  - „Конвертирай“ on the warning → on to the ЕИК refusal as before;
+  - a folder → no frame, no question;
+  - a copy of the sample with a client row (kept outside the repository, mounted as `/client`) → no field, „Клиент от файла:
+    ТЕСТ КЛИЕНТ ЕООД“, and `BULSTAT=111111111` in the file.
+- `compare-protocols`, `compare-aiprot-micro`: byte-identical (no server change).
+
+Deployed with (3), below. **In this package** since 2026-12-07 (`main`).
+
+---
+
+## 2026-12-07 (3) — Приходи: „Вид Клиент“ with two choices, the options in three sections (the accountant's „Настройки клиенти“)
+
+**Asked for**, after the accountants had tested the cases (everything worked) and drawn the settings as they want
+them („Настройки доставчици“, „Настройки клиенти“): a visual change in the sales lane — the currency checks as
+radio buttons under one check that turns them on, the main check again off by default.
+
+### 1. What changed
+
+- **Three numbered sections** under the file card, as in „Настройки клиенти“:
+  1. „Настройки на сметки в дебит“ (клиент · Дт сметка);
+  2. „Настройки на сметки в кредит“ (приходни сметки · Кт);
+  3. „Други настройки“.
+- **1 — „Вид Клиент“** (until now „Клиент във валута“) is in the yellow box with the ⓘ and „с внимание“. It is off by
+  default and again with every new file. On, it opens two choices, each with its code box:
+  - „Клиент - количество (AV)“ — what „Клиент във валута“ did: a document in another currency than EUR gets AV
+    and its amount in that currency on the receivable;
+  - „Клиент неколичествен - валута (AN)“ — **new**: the same amount, under AN. It is the twin of the foreign lane's
+    PN, which the accountant tested. Both codes are on the „Дефиниране на подсметка“ list.
+
+  A EUR document keeps AN and an empty slot under either choice. Off, the file is what it was.
+- **2 — «Количествени сметки»** is now the revenue accounts' switch alone (off by default since 2026-12-07).
+  Until now „Клиент във валута“ sat under it and worked only with it on. „Вид Клиент“ works on its own, and
+  changing «Количествени сметки» no longer re-locks a finished check.
+- **3 — „Сч. дата = дата на документа“**, unchanged.
+- **Texts:** the accountant's, minus two phrases that contradict the separate section 2: the main hint's „количествата
+  и“, and that AV „гледа колоната с количество“. The receivable's choice does not touch the quantities.
+- **Re-locks:** switching „Вид Клиент“ on or off, and „Сч. дата“. The choice, the codes and «Количествени сметки» are
+  read at «Конвертирай» (the amounts are the same under both choices). The refusals name the choice: „При „Клиент
+  неколичествен - валута“ въведете кода за Дт сметката — обикновено AN.“, „Кодът „XY“ при „Клиент - количество“ не е
+  от списъка „Дефиниране на подсметка“ (ⓘ до „Вид Клиент“) — например AV.“
+- **Fixed on the way:** since 2026-12-06 the ordinary „Разходи“ page showed the sales-only „Клиент във валута“ box (the
+  server ignored it), and its gate text named it. Both are gone.
+- **«Действия» sticks** to the side panel's bottom edge on every AI lane when the options above do not fit; they
+  scroll under it. The three sections made the sales panel 970–1007 px tall, with 738 px visible at 1500×900 and 918
+  at 1920×1080. Nothing changes when everything fits.
+
+### 2. Not done
+
+- The suppliers PDF („Настройки доставчици“) implies the same split for „Чуждестранни разходи“: a «Количествени
+  сметки» for the expense accounts, separate from „Вид Доставчик“ (today PV / PN also decide the quantities). It was
+  not asked for and is not done.
+- Still open from 12-06: an AV vs PV test import; the cash statement is unchanged.
+
+### 3. Where
+
+| Part | Files |
+|------|-------|
+| The lane | `server/Web/AiSales/AiSalesLane.cs` (`CurrencyOn` = `CurrencyMode` alone; `NonQuantityMode` / `NonQuantityMarker`; `RequireCode(code, choice, usual)`), `AiSalesCurrency.cs` (`NonQuantityCode` = "AN"), `server/Web/AiCommon/AiLaneSupport.cs` (options / convert / session fields, the re-lock text) |
+| The writer | `server/Domain/AiAccounting/AiAccountingOutput.cs`, `AiAccountingBatch.cs` — comments only: the writer already wrote whatever code it was given |
+| The page | `client/src/modules/ai/lanes/LanePage.tsx` (`OptionsSection`, `ClientKind`, the sticky card), `laneApi.ts`, `lanes.css`; `AccountCodes.tsx`, `RateDateDialog.tsx` (comments) |
+| Texts | `client/src/site/guides.ts`, `README.md` |
+| Checks | `tools/ai-flows.mjs`, `tools/ui-check/sales-currency.mjs` (rewritten) |
+
+### Verified
+
+On side containers (`scheti-web:next`; 8118 Production, 8119 Development, the same database) before the swap:
+
+- `tools/ai-flows.mjs`: all 174 checks. New:
+  - „Вид Клиент“ works on its own and only it re-locks;
+  - the choice, the codes and «Количествени сметки» change without a new check;
+  - AN codes are cleaned and refused like AV ones;
+  - on a real file in pounds (kept outside the repository): AV + pounds on the 5 receivables; the same file with AN, or with a typed AH,
+    under the second choice; «Количествени сметки» off → the receivables unchanged; „Вид Клиент“ off → the file
+    without it.
+- `tools/ui-check/sales-currency.mjs`: 59 checks — the sections, the defaults, yellow in both themes, the choices
+  locked while off, the ⓘ, the code boxes, the re-lock, «Курс към дата…», the downloads, the narrow window, a new file,
+  the ordinary „Разходи“ without the box, «Провери» / «Конвертирай» in view at 1500×900.
+- `foreign-currency.mjs` 47, `site.mjs` 40, the `ai.mjs` walk-through without browser errors.
+- The engine: `compare-ai` (118 cases), `-purchases`, `-foreign`, `-sales`, `-protocols`, `-aiprot-micro` — all
+  byte-identical.
+
+**Deploy:** the office installation (8108) at 12:36, with (4) — the tested image itself; the previous one kept for
+a rollback. 8108 was idle (10 minutes with only health checks and idle tabs polling). After: the start log clean,
+the bundle with the new texts.
+
+**In this package** since 2026-12-07 (`main`), with (4).
+
+## 2026-12-07 (2) — Разходи refuses the foreign export (it read it with every column from K shifted)
+
+**Reported**, with a real foreign export (5 documents, 2 of them in USD): reading it, the accounting folder in col AR
+was not taken, and a cash account was asked for that is not needed.
+
+### 1. What it was
+
+- The file is the **foreign** export (sheet „Експорт Чуждестранни“, 45 columns: J ЕИК / K VAT, AI „Обща сума евро“,
+  the folder in AR). „Чуждестранни разходи“ reads it right — on 8108, before any change: 5 documents, 0 problems,
+  the folder from AR on every Row 1, no cash statement (the payments are „По сметка - банкова“ / „С карта -
+  банкова“), converted.
+- The two problems are what **„Разходи“** says about it: „Липсва счетоводна папка (кол. AP)“ — the ordinary export
+  has the folder in AP, this file has „Наименование на счетоводна операция за плащане в брой“ there — and „Липсва
+  име на операция (кол. AL)“ — AL here is „Номер на счетоводна сметка за плащане в брой“, hence "cash account".
+- Worse, and not shown: „Разходи“ reads by position, so everything from K on was one or two columns off without an
+  error — Дт сметка = the VAT №, Кт сметка = the EUR amount, Плащане = „ДА“ (the без ДДС дневник flag), code of
+  operation = the payable 40111, amounts 0. With the two "missing" cells filled in it would have converted a wrong
+  file. „Чуждестранни разходи“ has refused an ordinary export from the start (`CheckLayout`); „Разходи“ had no
+  check the other way.
+
+### 2. What changed
+
+- **„Разходи“ refuses the foreign export** at «Провери», so «Поправи», «Раздели файла» and «Конвертирай» stay
+  locked: „Файлът не можа да бъде прочетен: / Файлът е експорт на чуждестранни разходи. / В ред 3 има „VAT Номер на
+  Доставчик“ в кол. K и „Обща сума евро“ в кол. AI. / За чуждестранни разходи използвайте „Счетоводство Плюс -
+  Чуждестранни разходи“.“
+- **One test for both lanes:** `AiForeignPurchaseParser.IsForeignLayout` (row 3: „VAT“ in K, „евро“ / „EUR“ in AI) —
+  the foreign lane's own check moved out unchanged; the ordinary parser refuses exactly what it accepts. Run over
+  every sample on this machine it picks out the four foreign exports and nothing else (no ordinary purchases
+  export, sales export or protocols file).
+- **Texts:** the „Разходи“ guide's question about the foreign export now quotes the message and says that
+  „Чуждестранни разходи“ reads the folder from AR and asks for no cash account; README.
+
+### 3. Where
+
+| Part | Files |
+|------|-------|
+| The guard | `server/Domain/AiAccounting/Purchases/AiPurchaseParser.cs` (`RefuseForeignLayout`), `AiForeignPurchaseParser.cs` (`IsForeignLayout`; `CheckLayout` uses it) |
+| Texts | `client/src/site/guides.ts`, `README.md` |
+| Checks | `tools/ai-flows.mjs` (+1) |
+
+### Verified
+
+On side containers (`scheti-web:next` on 8118 Production, then 8119 Development, the same database) before the swap:
+
+- the reported file: „Разходи“ → „Проверката не успя.“ with the message, every action locked; „Чуждестранни разходи“ →
+  5 documents, 0 problems, the same file as on 8108 before (the folder; the 2 USD documents PV + Σ Z, the 3 EUR PN);
+- `ai-flows` **166/166** — 1 new: the foreign sample in „Разходи“ is refused and the message names the foreign lane;
+- `site` **40/40**, `foreign-currency` **47/47**, `ai` no browser errors;
+- byte identity — `compare-ai` **118/118**, `compare-purchases` (8), `compare-foreign` all identical (the harness
+  compiles the desktop's sources: the desktop, legacy, has no such check and is unchanged);
+- the client typecheck. No new C# syntax.
+
+**Deploy:** the office installation (8108) at 11:14 — the tested image itself; the previous one kept for a rollback.
+8108 was in use at 11:07, so the swap waited for five minutes with no request but the health probe and „Новини“.
+After: healthy, 0 restarts, nothing in the log; on 8108 `ai-flows` **166/166**, the reported file in both lanes as
+on the side copy, `foreign-currency` **47/47**.
+
+### Not done
+
+- „Microinvest Разходи“ also reads the ordinary export by position and has no such check — it stays as it is until
+  the spin-off's engine comes in.
+
+**In this package** since 2026-12-07 (`main`).
+
+---
+
+## 2026-12-07 — Приходи: «Количествени сметки» off by default (OUTPUT CHANGE for the default); „Клиент във валута“ in yellow, „с внимание“
+
+**Asked for**, with a screenshot of the sales launcher: «Количествени сметки» off by default in the sales lane, and
+„Клиент във валута“ marked in yellow, for use with caution. An info table was asked for too — the ⓘ with
+„Дефиниране на подсметка“ already stands beside „Клиент във валута“, so nothing more was needed. This settles
+2026-12-06 (2) „Open“ item 2.
+
+Earlier the same morning, about Чуждестранни разходи: under „Доставчик неколичествен - валута“ (PN) a document in
+another currency should carry its original amount on the credit side — it already does; checked on 8108, recorded
+under 2026-12-06 „Open“ item 1. No change.
+
+### 1. What changed
+
+- **«Количествени сметки» starts off on the sales lane** („Счетоводство Плюс - Приходи“, signed in or a visitor).
+  A user who does not touch it now gets the file without the quantities on the revenue accounts — what the switch
+  off gave before. The two purchases lanes and the desktop keep it on. Once changed it is kept for the tab; a new
+  file does not reset it (only „Клиент във валута“ goes off with every new file). „Клиент във валута“ is locked until
+  «Количествени сметки» is on, as before.
+- **„Клиент във валута“ in yellow, on or off:** its block on the theme's warning colours (background `--warn-soft`,
+  left bar `--warn-strong`, border `--warn-border` — every theme, dark included) with a tag „⚠ с внимание“; hovering
+  the tag: „Използвайте с внимание — проверете кода, курса и сумите във валута, преди да импортирате файла в
+  Счетоводство Плюс.“ What the option does is unchanged.
+- **Texts:** the sales guide's step „Задайте отметките“ (off by default; the yellow option, with caution); README.
+
+### 2. Where
+
+| Part | Files |
+|------|-------|
+| The default | `server/Web/AiSales/AiSalesLane.cs` (`Session`: `Quantities = false`); a comment in `server/Web/AiCommon/AiLaneSupport.cs` |
+| The page | `client/src/modules/ai/lanes/LanePage.tsx` (the start before the server answers, `ClientCurrency`), `lanes.css` (`.ail-caution`, `.ail-caution-tag`) |
+| Texts | `client/src/site/guides.ts`, `README.md` |
+| Checks | `tools/ai-flows.mjs` (+7), `tools/ui-check/sales-currency.mjs` (+5; `shots/sc-00-*.png`) |
+
+### Verified
+
+On side containers (`scheti-web:next` on 8118 Production and 8119 Development, the same database) before the swap:
+
+- `ai-flows` **165/165** — 7 new: the sales lane starts off and the ordinary purchases lane on; «Конвертирай»
+  without the switch = the file with it off, on → the quantities (a longer file); „Клиент във валута“ switched on
+  while «Количествени сметки» is off is not in effect (the test stands), the main switch on re-locks it; a new file
+  keeps the main switch;
+- `ui-check/sales-currency.mjs` **42/42** — the start (both off, „Клиент във валута“ locked, no code box); the yellow
+  block and its tag locked, on, and in the dark theme (the computed colours = the theme's warning colours); the rest
+  as on 2026-12-06 after switching the main switch on;
+- `foreign-currency` **47/47**, `site` **40/40**, `hub` **53/53**, `ai` no browser errors;
+- byte identity — `compare-ai` **118/118** (it sends the switch, so the default does not reach it), `compare-sales`,
+  `compare-purchases` (8), `compare-protocols`, `compare-foreign`, `compare-aiprot-micro` all identical;
+- the client typecheck. No new C# syntax (an object initializer).
+
+**Deploy:** the office installation (8108) at 09:44 — the tested image itself; the previous one kept for a rollback.
+8108 was idle (two minutes with no request but the health probe and „Новини“). After: healthy, 0 restarts, no
+errors; on 8108 `ai-flows` **165/165**, `ui-check/sales-currency.mjs` **42/42**, `foreign-currency` **47/47**.
+
+**In this package** since 2026-12-07 (`main`).
+
+---
+
+## 2026-12-06 (2) — Приходи: „Клиент във валута“ — the receivable in the invoice's currency (an option; off = the file as before)
+
+**The answers** to the four questions of 2026-12-06 §4: (a) the code — not certain, perhaps PV; AN is what is used
+when the file carries no quantities; (b) the document date, with an option for the user to change it; (c) a small
+mismatch is fine — the converted amount goes in beside the euro one and Счетоводство Плюс divides the two to get the
+rate, so rounding does not matter; (d) not known — leave the cash statement as it is. Also: the foreign lane does
+not use the gathered rates, only the AI sales lane will; the user must switch the currency part on explicitly, the
+grid shows the currency only then, and otherwise everything stays as it is.
+
+### 1. What it does
+
+Under «Количествени сметки» the sales lane („Счетоводство Плюс - Приходи“) has a new check, „Клиент във валута“:
+
+- **Off by default, and off again with every new file**; locked, and not in effect, while «Количествени сметки» is
+  off. **Off = the grid and the file exactly as before.**
+- **On:** a document whose currency (col T) is not EUR gets, in Row 2's receivable block, the code from the box
+  („Код към Дт сметката“, **AV** by default) instead of AN, and in the quantity slot its amount in that currency —
+  Σ col Y (the document's euro total) × „за 1 евро“ of the rate's day, to the cent, half away from zero, negative on
+  a credit note like the euro. A EUR document keeps AN and an empty slot.
+
+```
+Row 2, the receivable (a made-up document: 1 000,00 € in GBP at 0,86343 GBP for 1 €):
+off, or a EUR document   …|D4111|AN|$|1000||K…
+on, a GBP invoice        …|D4111|AV|$|1000|863,43|K…
+on, a GBP credit note    …|D4111|AV|$|-1000|-863,43|K…
+```
+
+- **The rate:** „Валутни курсове“ (the installation's, 2026-12-06 §2) of the document date (col E); a weekend or a
+  holiday takes the last table before it (the cell's tooltip says which). BGN (any of its spellings) → the fixed
+  1,95583. «Курс към дата…» (above the grid, only when there are documents in a currency) moves the day for the
+  documents selected in the grid or for all of them (✎ in the cell, the document date in its tooltip), or puts them
+  back on their own dates; a future day is refused. The day survives a re-check and the editor; a new file drops it.
+- **The grid** (only with the option on and a document in a currency): Валута / Курс към / Курс за 1 € / Във
+  валута after „Общо“ (a EUR document shows EUR and nothing else), a tile „Във валута · GBP“, and a line in the
+  result: „Клиент във валута: 5 документа в GBP — към Дт сметката се записва и сумата във валута по курса към датата
+  на документа (или към избраната с «Курс към дата…»).“
+- **Problems in «Провери»** (only with the option on): no rate for the day — „Няма курс на GBP към 03.01.2000
+  (изтеглените курсове започват от 01.01.2026) — изберете друга дата с «Курс към дата…».“; the reason names what is
+  missing (nothing downloaded, before the first day, after the last day, a day not downloaded, the currency not in
+  that day's table, a currency the tables never had); an unknown code in col T; two currencies in one document; no
+  document date. The fix editor then shows [T] Валута, painted where it is wrong.
+- **«Конвертирай»** refuses an empty or unknown code (the foreign lane's list — the ⓘ beside „Клиент във валута“,
+  the client's side) and a change of «Количествени сметки» since the check while the option is on.
+- **Switching** „Клиент във валута“, or «Количествени сметки» while it is on, re-locks «Провери» (the gate says so).
+- **Unchanged:** the cash statement (Дт 501 / Кт 411 — answer (d)); the foreign lane, which never uses the
+  rates; the main switch's default (on).
+
+### 2. Decisions
+
+1. **AV, not PV, by default.** In „Дефиниране на подсметка“ the first letter is the account's side: 411 is active,
+   so its code starts with A — the same reason a EUR receivable is AN where a EUR payable is PN. AV (активна,
+   количествена, партидна, преоценка към дата) is the active twin of the PV the foreign lane writes on 401. The box
+   takes any code on the list, PV included. **To confirm with a test import.**
+2. **An option of its own, not «Количествени сметки».** The answers took «Количествени сметки» to be off by
+   default in the sales lane, but it is **on** by default there (as on the desktop — the article quantities on the
+   revenue accounts). Starting it off would change every sales file, which the answers ruled out. So the currency
+   part is a check under it, off by default and with every new file: the user switches it on explicitly.
+3. **The rate's day** — the document date, changeable per document or for all (answer (b)); per file, not stored.
+4. **Rounding** — Σ Y × rate to the cent (answer (c): Счетоводство Плюс divides the two amounts).
+5. **The engine stays the desktop's:** the rates and the checks are in the web layer (`AiSalesCurrency`); the engine
+   writes only what it is given (`AiAccountingDocument.Currency`, `AiAccountingOutput.Generate(batch, quantities,
+   code)`). `/dev/generate` and every existing path pass no code — the desktop's file.
+
+### 3. Where
+
+| Part | Files |
+|------|-------|
+| Engine: the receivable's code and amount when given; the problem kind | `server/Domain/AiAccounting/{AiAccountingOutput.cs,AiAccountingDocument.cs,AiAccountingBatch.cs,AiAccountingIssue.cs}`, new `AiAccountingCurrency.cs` |
+| The rates, the checks, the grid, «Курс към дата…» (`POST /api/ai-sales/rate-date`) | new `server/Web/AiSales/AiSalesCurrency.cs`, `AiSalesLane.cs`, `AiSalesModule.cs` |
+| The code list shared with the foreign lane (`AiAccountCodes`), the request, the re-lock text | `server/Web/AiCommon/AiLaneSupport.cs`, `server/Web/AiPurchases/AiPurchasesLane.cs` |
+| The option, the box, the ⓘ for the client's side, the button and the dialog | `client/src/modules/ai/lanes/{LanePage.tsx,AccountCodes.tsx,laneApi.ts,lanes.css}`, new `RateDateDialog.tsx` |
+| The guide (four texts, a question) | `client/src/site/guides.ts` |
+| Checks | `tools/ai-flows.mjs` (+33), new `tools/ui-check/sales-currency.mjs` (37) |
+
+Found on the way: the code box's hover named „Вид Доставчик“ on every lane — now each lane's own switch (`CodeBox`
+`option`).
+
+### Verified
+
+On side containers (`scheti-web:next` on 8118 Production and 8119 Development, the same database) before the swap:
+
+- `ai-flows` **158/158** — 33 new: off = no columns, tile, line or [T]; the re-locks; col T typed wrong, unknown,
+  mixed and back; a day before the rates and back; on a real file in pounds — 5 documents, each amount = Σ Y × the
+  rate of its date computed exactly from `/api/rates/view`, a Saturday on Friday's table, **the file = the one
+  without the option except the 5 receivables**, credit notes negative, «Курс към дата…» for one / all / a future
+  day, the code empty / unknown / typed, the main switch off;
+- byte identity — `compare-ai` **118/118**, `compare-aiprot-micro`, `compare-foreign`, `compare-purchases` (8),
+  `compare-protocols`, `compare-sales` all identical;
+- `rates-flows` **64/64**; UI — `sales-currency` **37/37** (`shots/sc-*.png`), `foreign-currency` **47/47**,
+  `greek-numbers` **24/24**, `hub` **53/53**, `site` **40/40**, `rates` **23/23**, `ai` no browser errors;
+- the client typecheck; the server built with `LangVersion=12` too (the live server's .NET 8).
+
+The file in pounds is a real export (kept outside the repository, never copied into it).
+It has one document of its own to repair first (AO / AP empty, an amount in col AI); the checks repair it as a user
+would.
+
+**Deploy:** the office installation (8108) at 19:56 — the tested image itself; the previous one kept for a rollback.
+8108 was idle (for an hour only the health probe and „Новини“ from one open tab). After: healthy, 0 restarts, no
+errors; on 8108 `ai-flows` **158/158**, `ui-check/sales-currency.mjs` **37/37**, `foreign-currency` **47/47**.
+
+### Open
+
+1. **AV** on the receivable — a test import of a file with a GBP document into Счетоводство Плюс: 411 accepted with
+   AV, and the rate it derives equal to the grid's.
+2. In the sales lane «Количествени сметки» starts **on**. Starting it off would drop the
+   quantities from every sales file — not done; to decide. **Decided 2026-12-07:** off by default — see 2026-12-07.
+3. The cash statement of such a document (Дт 501 / Кт 411) stays without a code or an amount in currency
+   (answer (d)) — to look at once the receivable is confirmed.
+
+**In this package** since 2026-12-07 (`main`). On the sub-path (`ai-acc-version`) it adds one **new URL**,
+`POST /api/ai-sales/rate-date`; nothing for the database; no C# newer than 12.
+
+---
+
+## 2026-12-06 — „Валутни курсове“ (rates for the installation, an admin tab, a page with an Excel export); Чуждестранни разходи: a code only with a currency (OUTPUT CHANGE)
+
+**Asked for**, in two parts. (1) Чуждестранни разходи: Счетоводство Плюс accepts a code other than PN only together
+with a currency amount. So a document in another currency than EUR keeps the chosen code (PV, or the user's) and
+gets its original amount in the quantity slot of the credit side — the program then works out the exchange; a EUR
+document gets PN and an empty slot (otherwise the program changes the account's type). (2) Exchange rates gathered
+and stored in the installation, as the Microinvest spin-off does: an admin panel with a starting date (01.01.2026 by
+default), a button for a full download (after moving the date earlier), a daily update (05:00 by default) with a
+flag for whether today's update has run, checked every 30 minutes — the flag is there to save resources; and an
+export of the rates for the users. The rates are for the AI sales lane: its file has the amounts already in euro and
+lacks the original ones, and it is to get options like the foreign lane's.
+
+### 1. Чуждестранни разходи — a code goes with a currency only (OUTPUT CHANGE)
+
+Under „Вид Доставчик“ **both** choices now do what „Доставчик неколичествен - валута“ has done since 2026-11-16 (2):
+a document whose currency (col U) is not EUR gets the choice's code on the payable (Кт) **and** its amount in that
+currency (Σ col Z) in the payable's quantity slot — Счетоводство Плюс works out the exchange; a document in EUR gets
+**PN** and an empty slot, whatever code is typed (a code without an amount would change the account's kind).
+„Доставчик - количество“ still puts the quantities (col T) on the expense debits; it no longer writes PV on EUR
+documents (2026-12-03 wrote PV on every payable). „Вид Доставчик“ off: unchanged (PN, no quantities, no amounts).
+
+```
+Row 2, a foreign document, „Доставчик - количество“ (made-up amounts):
+in USD  2026-12-03  …|D602|2||100|1|K4011|PV|$|100||
+        2026-12-06  …|D602|2||100|1|K4011|PV|$|100|116,5|
+in EUR  2026-12-03  …|D602|1||-50|-1|K4011|PV|$|-50||
+        2026-12-06  …|D602|1||-50|-1|K4011|PN|$|-50||
+```
+
+| # | Change | Where |
+|---|--------|-------|
+| 1 | **The rule:** either choice turns on the emitter's currency amounts with the choice's code (`CurrencyOperations`, `CurrencyCreditMarker`); `CreditMarker` is no longer set, so a EUR payable is PN. The 2-/4-argument overloads (`/dev/generate`) pass no code — the desktop's file | `server/Domain/AiAccounting/Purchases/AiPurchaseOutput.cs`; comments in `server/Domain/Purchases/{PurchaseFileEmitter.cs,IPurchaseEmitDocument.cs}`, `AiPurchaseBatch.cs`, `AiPurchaseDocument.cs`, `AiPurchaseValidator.cs` |
+| 2 | **Checks under both choices:** a currency document needs one currency and Σ Z (the foreign fixture: 0 problems with „Вид Доставчик“ off, 3 under either choice). Switching „Вид Доставчик“ on / off or between the choices re-locks «Провери»; «Конвертирай» refuses a changed „Вид Доставчик“ | `server/Web/AiPurchases/AiPurchasesLane.cs` (`CurrencyAmountsOn`, `CurrencyKey`, `BuildSummary`), `server/Web/AiCommon/AiLaneSupport.cs` |
+| 3 | **Texts:** the summary („Доставчик - количество: 8 документа във валута (USD) — към Кт сметката се записват сумата във валута (кол. Z) и кодът на избора; курсът се изчислява в Счетоводство Плюс. Документите в евро — с код PN и без сума във валута.“), the choice's hint and the main hint; the ⓘ's head „PV — документ във валута, различна от евро · PN — документ в евро“; the foreign guide (four texts); README | `AiPurchasesLane.cs`, `client/src/modules/ai/lanes/{LanePage.tsx,AccountCodes.tsx}`, `client/src/site/guides.ts`, `README.md` |
+| 4 | **Tests:** `ai-flows.mjs` (125: the rule on all 16 payables under both choices, typed codes, the re-lock); `compare-ai.mjs` (the foreign lane with quantities through `/dev/generate`, without through the real «Конвертирай», so it stays like for like with the desktop); `ui-check/foreign-currency.mjs` (47) | `tools/` |
+
+### 2. „Валутни курсове“
+
+The exchange rates — БНБ's, since 2026 the ECB's euro reference rates — kept once for the whole installation, an
+admin tab to look after them, and a page with an Excel export for every account. The README has the summary.
+
+- **The engine is the spin-off's** (`Microinvest SpinOff`, 1.2.x), ported (the tables: БНБ's own site since 2026-12-07 (6)): the date in the table's
+  title decides; a weekend takes Friday's table, a holiday the last one before it, settled once a later table
+  exists; the newest day is asked first; 4 pages at a time, 3 attempts each, given up after 4 failures in a row; a
+  table dated after the asked day is refused; the spin-off's sanity ranges (DKK, CZK, HUF, JPY; a BGN table must
+  have EUR = 1.95583); a BGN table (before 2026) gives „за 1 евро“ through 1.95583. Changed only where the platform
+  needs it: .NET 8 / C# 12 (a compiled `Regex`, an `object` lock), PostgreSQL instead of SQLite — the same four
+  tables (`rate_tables`, `rates`, `rate_days`, `rate_currencies`) in `core`, created with the account tables
+  (`CREATE TABLE IF NOT EXISTS`, additive). The requests carry the date and a generic user agent only.
+- **The daily update and its flag:** the settings `rates_from` (01.01.2026), `rates_auto` (on), `rates_time`
+  (05:00, Bulgarian time — `Europe/Sofia` whatever the server's zone); `rates_daily_done` holds the day the daily
+  update succeeded for — a date rather than true / false, so it is "not done" again at midnight by itself. The
+  server checks every 30 minutes (the first time a minute after it starts): auto on, the hour passed, today not
+  done → the update (every missing day from the starting date until today). When done, a check reads one cached
+  setting and stops — no page, no query. A failed update (the site down) leaves the day not done, so the next check
+  tries again; „Пълно изтегляне“ does not mark it. At 05:00 today's table is not out (the ECB publishes in the
+  afternoon): the morning update brings the rates up to yesterday, today's come the next morning or with the button.
+  Also kept: `rates_daily_at`, `rates_last` (when, which kind, what came of it).
+- **One download at a time** in the process, outside the API's one-request gate (a full year is ~250 pages, under a
+  minute here); the admin tab asks for the progress every 1.5 s. „Спри“ keeps what was taken; what is taken is saved
+  every 12 tables, so a failure loses nothing taken before it.
+- **Admin (Администрация → Валутни курсове):** the starting date, the daily update and its hour, «Запиши»;
+  „Пълно изтегляне“ (only with nothing unsaved; a second one while one runs is refused), „Спри“, a progress bar;
+  the state — the days there are, the last table, today's update („направено — 06.12.2026 18:40“ / „още не — при
+  първата проверка след 05:00“), the last check, the last download, and a warning with the number of days missing
+  from the starting date. `/api/admin/rates` (GET, PUT), `/pull`, `/stop`; each logged in Активност („валутни курсове
+  — настройки / пълно изтегляне / спряно изтегляне“).
+- **The page (`/rates`, „Курсове“ in the top bar and the account menu):** the spin-off's four views („Всички валути
+  за дата“ with ‹ ›, „Избрана валута – всички дни / 3 месеца назад / 3 календарни месеца“; the choice remembered in
+  the browser); За 1 евро, Евро за единица, Курс от (grey when the day takes an earlier table, with a note);
+  „Експорт в Excel“ — the spin-off's workbook (sheet „Курсове“, real dates and numbers, title, period, source, frozen
+  header, filter). `/api/rates/{info,view,export}` for every signed-in account; a visitor gets 401.
+
+| Part | Where |
+|------|-------|
+| Model, calendar, the source and its page reader, the downloader | `server/Web/Rates/{RateModel.cs,RateUpdater.cs}` (new; the source: `BnbSource.cs` since 2026-12-07 (6)) |
+| The store; its tables in `CoreDb.Initialize` | `server/Web/Rates/RateStore.cs` (new), `server/Web/Auth/CoreDb.cs` |
+| The settings, the 30-minute check, „Пълно изтегляне“, the state | `server/Web/Rates/RatesService.cs` (new), `server/Program.cs` |
+| The endpoints, the workbook | `server/Web/Rates/{RatesEndpoints.cs,RatesWorkbook.cs}` (new) |
+| The admin tab, the page, the top bar, the routes, styles | `client/src/pages/admin/{RatesTab.tsx (new),AdminPage.tsx}`, `client/src/pages/Rates.tsx` (new), `client/src/site/SiteHeader.tsx`, `client/src/App.tsx`, `client/src/styles/{layout.css,service.css}` |
+| Checks | `tools/rates-flows.mjs` (new, 64), `tools/ui-check/rates.mjs` (new, 23), `tools/ui-check/hub.mjs` (the top bar has two tools now) |
+
+### 3. Found on the way: the settings cache (every installation)
+
+`CoreSettings` cached every setting; a save cleared the cache, but a read that had begun just before the save could
+put the old values back after it — stale until the next save, so an admin's change (trial days, registration…)
+could seem undone. Harmless while every save came from a request (one at a time); the daily rate update saves from
+the background. Found by `rates-flows` (after „Пълно изтегляне“ the tab still showed the previous download). Now a
+read is kept only when no save came in meanwhile (a version counter); it also covers the reminders job, which reads
+the settings in the background. `server/Web/Auth/CoreSettings.cs`. Also: a download's result and today's mark are
+written before it counts as ended (else the tab could see it ended with the old result and stop asking).
+
+### Verified
+
+On side containers (`scheti-web:next` on 8118 Production and 8119 Development, the same database) before the swap:
+
+- the first daily update a minute after the start: 340 days (01.01.–06.12.2026) in under a minute; restarted, the
+  first check found today done — no page, no log line;
+- **against the spin-off:** all **9,715** rates of 29 currencies over 335 days (01.01.–01.12.2026, the spin-off's
+  own download) identical, the table each day takes them from included;
+- `rates-flows` **64/64**; `ui-check/rates.mjs` **23/23** (`shots/rates-*.png`);
+- `ai-flows` **125/125**; byte identity — `compare-ai` **118/118**, `compare-aiprot-micro`, `compare-foreign`,
+  `compare-purchases` (8), `compare-protocols`, `compare-sales` all identical; UI — `foreign-currency` **47/47**,
+  `ai` no browser errors, `site` **40/40**, `hub` **53/53**, `greek-numbers` **24/24**;
+- the client typecheck; the server built with `LangVersion=12` too (the live server's .NET 8).
+
+**Deploy:** the office installation (8108) at 18:51 — the tested image itself; the previous one kept for a rollback
+(going back leaves the rate tables in place, unused). 8108 was idle (for an hour only „Новини“ polls from one open
+tab). After: healthy, 0 restarts, no errors; its first check found today done; on 8108 `rates-flows` **64/64**,
+`ai-flows` **125/125**, `ui-check/rates.mjs` **23/23**, `foreign-currency` **47/47**. The test copies were removed
+afterwards — a test copy runs the daily update too.
+
+### 4. Next: AI sales in the original currency (the proposal — built the same day as „Клиент във валута“, see 2026-12-06 (2))
+
+- **The file:** col T „Валута“ is there; the amounts (U, V, X, Y and the diary columns) are in euro. Of the samples,
+  only one real export has another currency — 5 GBP documents (one line each, 0 % VAT, Дт
+  4111 / Кт 701), their amounts in euro only.
+- **Proposal:** a check „Вид Клиент“ in the sales lane beside «Количествени сметки», off by default (the file as now:
+  the receivable with AN and an empty slot). On: a document not in EUR gets a code on the receivable (Дт 411…) —
+  **AV** by default (активна, количествена, партидна, към дата: the receivable's PV) — and its amount in that
+  currency in the quantity slot: Σ total (Y) × „за 1 евро“ of the document date from „Валутни курсове“, to the cent;
+  a EUR document keeps AN and an empty slot. No rate for the day (before the starting date, not downloaded yet) is a
+  problem in «Провери», like a missing Σ Z in the foreign lane; the grid shows the currency, the rate and the amount.
+- **To decide:** (a) the code — AV? (b) the day of the rate — the document's date (col E), or the tax event's?
+  (c) back from euro an amount can miss the invoice by a cent (GBP) or by a few units (JPY, HUF) — editable per
+  document? (d) a cash payment (the second statement, Дт 501 / Кт 411) of such a document — the same code and amount
+  on its 411?
+
+### Open
+
+1. Under „Доставчик неколичествен - валута“ the default code stays **PN** (its 2026-12-03 name), so a USD document
+   gets PN with its USD amount. If the same limit applies to PN, that choice wants another default code.
+   **2026-12-07:** this is what is wanted — under PN a document in another currency carries its original amount on
+   the credit side. Checked the same day on 8108 (as a visitor, nothing changed) on two foreign exports: all 10 USD
+   payables `K4011|PN|$|<€>|<Σ Z>|`, all 8 EUR payables `K4011|PN|$|<€>||`. A test import with PN and a currency
+   amount is still to be done.
+2. The rates as Счетоводство Плюс expects them: БНБ's / the ECB's of the day (a weekend: Friday's).
+
+**In this package** since 2026-12-07 (`main`). On the live server (`ai-acc-version`: .NET 8, the sub-path) it
+needs **new URLs** under the sub-path — the page `/rates`, `/api/rates/{info,view,export}`, `/api/admin/rates`
+(+ `/pull`, `/stop`) — and **outbound HTTPS** from that server to `www.bnb.bg` (since 2026-12-07 (6)); nothing for the database (the
+tables appear by themselves). No C# newer than 12.
+
+---
+
+## 2026-12-04 — This package brought up to date (`main`): the three changes below
+
+- **`source/`** — the changes of 2026-11-30 (ПОКУПКИ.TXT in „Сравнение на дневници“), 2026-12-03 („Вид
+  Доставчик“ in Чуждестранни разходи) and 2026-12-03 (2) (Greek letters in a document № → Latin, the AI lanes):
+  43 files, 5 of them new, each as it runs on the office installation. The e-mail notice of new registrations
+  (2026-12-02, `SCHETI_OFFICE_EMAIL`) stays as it is — none of the three touches its files. Still .NET 9, as
+  this branch was; the three add no URL and nothing newer than C# 12, so the same files suit the .NET 8 build
+  with the sub-path (`ai-acc-version`) too.
+- **`app/`** rebuilt from this `source/` (the Docker build's `/app`, as README §9): `Scheti.Web.dll` / `.pdb`,
+  `wwwroot/index.html` and the page bundles change; every other file is byte-identical to the 2026-11-18 build.
+  The build now has the e-mail notice of 2026-12-02 too (it was in `source/` only).
+- **`docs/`** — `APP_README.md`, `DIARY_COMPARE.md` and this log, cleaned as before (no client names).
+- **Verified** on that very build, run beside the office installation on its database (Production on 8118,
+  a Development copy on 8119): `ai-flows` **118/118**, `diary-flows` **84/84**, `site-flows` **30/30**; byte
+  identity with the desktop — `compare-ai` **118/118**, `compare-sales` (18), `compare-purchases` (8),
+  `compare-protocols` (5), `compare-foreign`, `compare-aiprot-micro` (12) all identical; in the browser
+  `ui-check/greek-numbers.mjs` **24/24**, `foreign-currency.mjs` **46/46**, `diary-compare.mjs` **54/54**,
+  `site.mjs` **40/40**, `ai.mjs` no errors. (The tests live in the development repository, not here.)
+- **For `ai-acc-version`** (the live server: .NET 8, the sub-path): a trial merge of this `main` into it, made
+  locally and not pushed — one conflict, in this log (both sides add entries at the top: keep both, the four
+  entries of `main` above „2026-11-27 — .NET 8“); the code merges by itself (`AiProtocolsPage.tsx`, changed on
+  both sides, keeps `withBase` and gets the Greek marking). The merge builds with the .NET 8 SDK and passes the
+  same checks on ASP.NET Core 8.0.34 with the same numbers, byte identity included, and `ai-flows` **118/118**
+  through the sub-path (`SCHETI_BASE_PATH=/app/convertor`).
+
+---
+
+## 2026-12-03 (2) — Гръцки букви в № на документа → латински (the AI lanes; OUTPUT CHANGE for such files)
+
+**Asked for:** documents with Greek letters in their number (invoices of Greek suppliers) — the program could not
+write them. The letters are replaced by a fixed table (the keys of the Greek keyboard, below); the interface says so
+once for the whole file, not per document, and marks the changed fields. Only the document numbers — their letters
+are what tells such numbers apart; names stay as they are.
+
+**Why:** the import file is Windows-1251, which has no Greek. The web (.NET 9, `Formats.Cp1251`) and the desktop
+(.NET Framework, best-fit fallback — checked) both write every Greek letter as `?` (0x3F): „ΤΔΑ 100“ and „ΤΠΥ 100“
+became „??? 100“ twice — two documents with one number.
+
+```
+Α→A  Β→B  Γ→G  Δ→D  Ε→E  Ζ→Z  Η→H  Θ→U  Ι→I  Κ→K  Λ→L  Μ→M
+Ν→N  Ξ→J  Ο→O  Π→P  Ρ→R  Σ→S  ς→S  Τ→T  Υ→Y  Φ→F  Χ→X  Ψ→C  Ω→V      (lower case → the same upper case Latin)
+```
+
+| # | Change | Where |
+|---|--------|-------|
+| 1 | **The table** (`GreekLetters.ToLatin`): the table; a lower-case letter → the upper-case Latin one; **not in the table:** an accented letter → its letter (Ά→A, ΐ→I, ΰ→Y, ώ→V), the letter variants (ϐ ϑ ϒ ϕ ϖ ϰ ϱ ϲ ϵ) and the polytonic block (U+1F00–1FFF, by its decomposition) → their letter, a combining accent after a replaced letter dropped. Everything else (Latin, Cyrillic, digits, signs) as it is. | `server/Domain/AiAccounting/GreekLetters.cs` (new) |
+| 2 | **Where:** the document № (col D) of Приходи, Разходи and Чуждестранни разходи — as each line is read, so BEFORE the grouping into documents, the duplicate check (вид + № + ЕИК) and the validation: „ΤΔΑ 100“ / „ΤΠΥ 100“ stay two documents (TDA 100 / TPY 100). Протоколи: the protocol № (col E; Π360 → P360 → `P0000000360`) and the invoice № (the STTV comment „ф. …“). The same for a number typed in an editor (`SetRawCell`, the review's `SetRaw`). Names (supplier, article …) are left as they are (the purchases samples have Greek in col R „Артикул“: written as before). | `AiPurchaseLine` / `AiPurchaseDocument` / `AiPurchaseParser`, `AiForeignPurchaseParser`, `AiAccountingLine` / `AiAccountingDocument` / `AiAccountingRowMapper`, `AiProtocolModel` / `AiProtocolParser` |
+| 3 | **The one message:** one line in the check's result for the whole file — „Гръцки букви в № на документа: 2 документа — заменени с латински (напр. ΤΔΑ 100 → TDA 100), защото файлът за импорт (Windows-1251) не може да ги съдържа. В таблицата номерата са оцветени в синьо.“ (Протоколи: „… в № на фактура / протокол: N реда … В «Преглед / Поправи» …“). Counted at every check, so it follows the edits. | `AiLaneText.GreekNumbers`, the lanes' `BuildSummary` |
+| 4 | **The colour:** the № cell in soft blue (`--info-soft`) with a blue bar on its left edge (as the amber bar of a tax-period cell) — the documents grid, the fix editor (documents and the lines' [D]), the names editor, the protocols page's grid and its review; the tooltip gives both forms („Гръцките букви са заменени с латински: ΤΔΑ 100 → TDA 100“); the editor's legend „гръцки букви → латински“. A red (missing) cell stays red. The server sends `cellTint[key] = 'greek'` and the original in `x.greek[key]`. | `AiGrid.MarkGreek`; `client/src/modules/ai/greek.ts`, `greek.css` (new), `DataGrid` (new prop `cellTitle`), `LanePage`, `FixEditor`, `OpsEditor`, `AiProtocolsPage`, `ReviewDialog`, `lanes.css` |
+| 5 | **Typed in an editor:** the status bar says „Гръцките букви в № на документа са заменени с латински: ΣΤ 7 → ST 7.“; in the protocols review the row's details: „ℹ № на фактурата: гръцките букви са заменени с латински — X → Y.“ The same number typed again keeps the mark; a Latin number clears it. | the lanes' `Cells`, `AiProtocolsReview` |
+| 6 | **Help:** FAQ „Номерът на документа е с гръцки букви. Какво става с него?“ (with the table); „Дава ли уеб версията същия файл като desktop програмата?“ said „Единствената разлика е кодът на вида документ“ — not true since 2026-11-16 either (the foreign lane's code and currency amount): now „Разлики има само там, където уеб версията прави повече: …“ with the three; a tip in each of the four guides; the README. | `client/src/site/faq.ts`, `guides.ts`, `README.md` |
+| 7 | **Tests:** `ai-flows.mjs` +23 (**118** checks) on four fixtures = the repository's samples with Greek numbers: `tools/fixtures/greek-sales.xlsx` (two numbers in Greek, one in lower case), `greek-purchases.xlsx` (ΤΔΑ 100 / ΤΠΥ 100), `greek-foreign.xlsx` (ΤΔΑ Α 0012, Τιμολόγιο 55 → TIMOLOGIO 55), `greek-protocols.xlsx` (invoice ΤΔΑ Α 0012, protocol Π360); `ui-check/greek-numbers.mjs` (**24**: the one line, only those cells blue and with the bar, the tooltip, both editor grids, the legend, the dark theme — readable, typing in the editor, the protocols page and review). | `tools/` |
+
+**Not included:** the Excel / TXT converters (Продажби, Покупки, Протоколи, Чуждестранни Документи — their files come
+from the clients' own programs) — the same could go there if wanted; „Microinvest Разходи“ (writes .xls, not
+Windows-1251, and stays as it is until the spin-off).
+
+**Output:** a file without Greek letters in a № gives the same bytes as before (the gates below). A file with them
+now differs from the desktop's: Latin where the desktop wrote `?`.
+
+**Open:**
+
+1. The accented letters and variants (not in the table) → their letter (ώ → V, ΐ → I …).
+2. The Excel / TXT converters: add the same?
+3. A test import of a file with a Greek №.
+
+**Verified** on a side container (`scheti-web:next` on 8118, a Development copy on 8119, the same database) — the
+image that was deployed: `ai-flows` **118/118**; `site-flows` **30/30**; byte identity — `compare-ai` **118/118**,
+`compare-sales` (18), `compare-purchases` (8), `compare-protocols` (5), `compare-foreign`, `compare-aiprot-micro`
+(12) all identical (the samples have no Greek in a №); `ui-check/greek-numbers.mjs` **24/24**,
+`foreign-currency.mjs` **46/46**, `site.mjs` **40/40**, `ai.mjs` no browser errors; the table on its own (net8.0,
+C# 12): all 69 letters and the edge cases. Found on the way: the soft blue alone was too pale (the legend's swatch
+looked empty) → the bar; in the dark themes the text on a tinted cell is near-black (`--grid-tinted-text`, made for
+the users' bright diary colours), unreadable on the dark blue → the theme's text on the Greek cells. **Seen, not
+changed:** in the dark themes the red rows of problem documents (`--danger-soft`) have the same near-black text and
+are hard to read (as before this change). `ui-check/aiprot-micro.mjs` still uses the protocols page's old `.ail-*`
+elements (open, below).
+
+**Deploy:** the office installation (8108) at 17:34 — the tested image itself; the previous one kept for a
+rollback. 8108 was idle (for 90 minutes no request but an open tab's bell). After: healthy, 0 restarts, no errors
+logged; on 8108 `ai-flows` **118/118**, `ui-check/greek-numbers.mjs` **24/24**, `foreign-currency.mjs` **46/46**.
+
+**In this package** since 2026-12-04 (`main`).
+
+---
+
+## 2026-12-03 — Чуждестранни разходи: „Вид Доставчик“ — the accountants' names, a code for each choice, the ⓘ list of codes (OUTPUT CHANGE)
+
+**Asked for** (the accountants): in AI Accounting → Чуждестранни разходи, «Количествени сметки» becomes
+**„Вид Доставчик“**, «Количество» → **„Доставчик - количество (PV)“** (it reads the quantity column) and
+«Валутни операции» → **„Доставчик неколичествен - валута (PN)“** (it reads the original currency); the code in the
+file changes with the choice, the first choice gets a code box too, a small ⓘ lists every code, and hovering a code
+shows what it means. The meanings: the „Дефиниране на подсметка“ table (below). Each choice keeps what it does and
+gets the new name and code (by position).
+
+| # | Change | Where |
+|---|--------|-------|
+| 1 | **Names:** „Вид Доставчик“ (main check) with „Доставчик - количество (PV)“ (default) / „Доставчик неколичествен - валута (PN)“; their hints say which column each reads (кол. T / the original currency, Σ кол. Z). The sales and ordinary purchases lanes keep „Количествени сметки“ | `client/src/modules/ai/lanes/LanePage.tsx` |
+| 2 | **File (OUTPUT CHANGE):** „Доставчик - количество“ writes its code on the payable of **every** document — **PV** by default, where it was PN. „Доставчик неколичествен - валута“ unchanged (its code, PN by default, on the currency documents; EUR documents PN, empty slot); „Вид Доставчик“ off unchanged (PN, no quantities). Engine: `PurchaseEmitOptions.CreditMarker` (blank = PN), so every other caller — the licensed modules, the ordinary AI lane, `/dev/generate` — writes PN as before | `server/Domain/Purchases/{IPurchaseEmitDocument.cs,PurchaseFileEmitter.cs}` (`MarkerOrPn`), `server/Domain/AiAccounting/Purchases/AiPurchaseOutput.cs` (5-argument `Generate`; the 2-/4-argument overloads pass no code) |
+| 3 | **The codes:** one box per choice, under the picked one; two characters, upper case, spaces and `\|` dropped (a paste cleaned before the 2-character limit); kept for the tab (a new file keeps them, leaving the page resets them to PV / PN); changing one does not re-lock Провери. At «Конвертирай» an empty code, or one not in the list (A or P + a letter A–Z, `*A`, `*B`), is refused naming the choice: „Кодът „XY“ при „Доставчик - количество“ не е от списъка „Дефиниране на подсметка“ (ⓘ до „Вид Доставчик“) — например PV.“ | `server/Web/AiPurchases/AiPurchasesLane.cs` (`QuantityCodeOn`, `IsKnownCode`, `RequireCode`, `CleanMarker` upper-cases), `server/Web/AiCommon/AiLaneSupport.cs` (`QuantityMarker`, `DefaultQuantityMarker` = PV, `QuantityMarker` on both requests), `client/src/modules/ai/lanes/laneApi.ts` |
+| 4 | **The ⓘ** beside „Вид Доставчик“: hover opens it, a click keeps it open, Escape or a click elsewhere closes it; a page-level (portal) list of every code — 26 rows „AV · PV“ with Сметка / Вид / Метод / Период за преоценка, then `*A` / `*B` — with the code in effect marked (the picked choice's box; PN with „Вид Доставчик“ off). **The box's hover:** „PV — Пасивна, количествена, партидна, период за преоценка: към дата“; an empty or unknown code says so, and the box is tinted | `client/src/modules/ai/lanes/AccountCodes.tsx` (new), `LanePage.tsx`, `lanes.css` |
+| 5 | **Texts:** the gate, the re-lock status („Изборът при „Вид Доставчик“ е променен. Натиснете «Провери» отново.“), the summary, the callout, the main hint („…, а Кт сметката е с код PN“); help — the foreign guide's step, two tips and a problem entry on the code; README | `server/Web/AiCommon/AiLaneSupport.cs`, `AiPurchasesLane.cs`, `client/src/site/guides.ts`, `README.md` |
+| 6 | **Tests:** `ai-flows.mjs` (the PV default on all 16 payables, typed / `*B` / refused codes — empty, XY, P1, *C, PVX — the main switch off without a code check, the codes per choice, reset to PV / PN; 95 checks); `ui-check/foreign-currency.mjs` rewritten (46 checks: names, the ⓘ in every state, the box's hover, typing and pasting, the refusal, the files, narrow, dark, leaving and reload); `compare-ai.mjs` sends PN on the foreign lane's «Конвертирай» — the desktop's file, so the comparison stays like for like | `tools/` |
+
+„Дефиниране на подсметка“ as the accountants gave it — first character: A активна, P пасивна, `*` активно-пасивна;
+the second letter means the same after A and P:
+
+```
+2nd letter      сметка          вид        метод        период за преоценка
+A               стойностна      крайна
+B C D           количествена    крайна     без метод    няма / към дата / годишно
+E F G           количествена    крайна     СПЦ          няма / към дата / годишно
+H I J           количествена    крайна     валута       няма / към дата / годишно
+K L M           количествена    крайна     FIFO         няма / към дата / годишно
+N               стойностна      партидна
+O P Q … X Y Z   количествена    партидна   (not given)  няма / към дата / годишно, in threes
+*A / *B         активно-пасивна, стойностна, крайна / партидна
+```
+
+Row 2 of a document of the foreign sample:
+
+```
+before (= the desktop)          7|1|602|D602|2||24,91|1|K4011|PN|$|24,91||
+„Доставчик - количество“        7|1|602|D602|2||24,91|1|K4011|PV|$|24,91||
+„… неколичествен - валута“      7|1|602|D602|2||24,91||K4011|PN|$|24,91|29|     (unchanged)
+```
+
+**Open (to confirm with the accountants):**
+
+1. The names are written with a spaced hyphen („Доставчик - количество (PV)“); the mail had „Доставчик
+   -количество“ / „Доставчик- количество“.
+2. The партидна codes O–Z come without a method, so O / R / U / X read alike (and P / S / V / Y, Q / T / W / Z).
+   By the крайна pattern they would be без метод / СПЦ / валута / FIFO — left blank until confirmed.
+3. A code outside the list is refused. If Счетоводство Плюс takes others, relax `IsKnownCode` (server) and
+   `isKnownCode` (client) together.
+4. Under „Доставчик неколичествен - валута“ EUR documents keep PN whatever code is typed (as since
+   2026-11-16 (2)).
+5. A test import with PV.
+
+**Verified** on a side container (`scheti-web:next` on 8118, a Development copy on 8119, the same database)
+before the swap: `ai-flows` **95/95**; `ui-check/foreign-currency.mjs` **46/46** (`shots/fx-*.png`; its one
+expected 400 — the refusal it asks for — is the only one allowed); `ui-check/ai.mjs` no browser errors (the sales
+and ordinary lanes share the launcher); byte identity — `compare-ai` **118/118** (with PN sent, see 6),
+`compare-sales`, `compare-purchases` (8), `compare-protocols`, `compare-foreign` all identical. Found on the way:
+a code pasted with a space or `|` lost its second letter to the 2-character limit — the box cleans a paste first.
+
+**Deploy:** the office installation (8108) at 16:01 — the tested image itself; the previous one kept for a
+rollback. 8108 was idle (no traffic over two minutes before the swap). After: healthy, 0 restarts, no errors logged;
+on 8108 `ai-flows` **95/95**, `ui-check/foreign-currency.mjs` **46/46**, `ui-check/ai.mjs` no browser errors.
+
+**In this package** since 2026-12-04 (`main`).
+
+---
+
+## 2026-11-30 — „Сравнение на дневници": ПОКУПКИ.TXT (NAP's file format) in the accounting field
+
+**Asked for:** a new format for the diary comparison — NAP's purchase-diary file (`pokupki*.txt`), working together
+with the other formats (the Счетоводство+ CSV): for a client taken over during the year the first months come from
+another program in this format and the rest from Счетоводство+, and all of them are compared against NAP's report to
+see the issues. Tried on the office installation after the deploy: works as intended.
+
+- **The format** is NAP's own file of the purchase diary, `ПОКУПКИ.TXT` (POKUPKI.TXT) — what every accounting
+  program writes for the VAT return: fixed width, 274 characters a line, Windows-1251, one document a line
+  (the company's ИН, period ГГГГММ, branch, №, type code, number, date, the counterparty's ИН / name (50) /
+  goods (30), кол. 9 – 15, the чл. 163а / 167а code = кол. 8а). The layout: `DIARY_COMPARE.md`.
+- **New reader** `Domain/DiaryCompare/Parsing/NapPurchasesTxtParser.cs` (registered after the three others),
+  an accounting-side format: recognised by content; the type code written as NAP's report writes it
+  („01 - Фактура“), so the types read alike across the formats; the period from each row; a line cut short
+  is warned about and skipped; lines without trailing spaces, LF ends, a Ctrl+Z end mark are fine;
+  **ПРОДАЖБИ.TXT** (same first fields, more amounts) is recognised and refused as a sales diary. Its records
+  join the Счетоводство+ ones — a side's files are one diary, so 01 – 04 from the TXT and 05 – 09 from the CSV
+  compare together; a month in two files and a document booked by both programs are flagged as before.
+- **The company check by ИН:** the file has no company name. `ImportResult.CompanyId` (new) — NAP's report
+  now keeps its „Булстат:“, ПОКУПКИ.TXT its field 1 — and `ImportDiagnostics.CheckOverlaps` compares them
+  („BG123456789“ = „123456789“): another company → „Файловете са на различни фирми: ЕИК … (…); ЕИК … (…)“.
+  The file's tooltip and the import log name such a file's company „ИН по ЗДДС BG…“.
+- **Names cut at 50:** `DiaryRecord.NameCut` (the name fills its field) + `DiffEngine.SameName` — a full name
+  that begins with the cut one is the same name. Only ПОКУПКИ.TXT records are marked; the other formats
+  compare names exactly as before.
+- **Texts:** the „not a diary“ message, the legend's first line, the start screen's step 2, field 2's tooltip,
+  the help („Файловете“: ПОКУПКИ.TXT and a client taken over mid-year; the FAQ on different companies), the
+  public guide („Сравнение на дневници“: input, step 2, a tip), README.
+- **Client C's set** (report 1311; ПОКУПКИ.TXT 03.2026 436 + 04.2026 530; CSV 05 – 09.2026 3043): one company,
+  common period 03 – 09.2026; 603 match, 110 „Само период“, 51 differ, 15 probable, 275 only in NAP, 3220 only
+  in the books — nearly all self-charge protocols of foreign suppliers: **with „Не се очакват в НАП“ on,
+  3158 are set apart and 404 remain to review.** From the former program's months: 8 invoices of 3 suppliers
+  booked under another ИН than declared, a number with a wrong digit, a credit note with another date.
+- **Verified** on a side container (`scheti-web:next`, 8118, the same database) before the swap:
+  `diary-flows` **84/84** (68 unchanged + 16 for this set, from client C's files when
+  present; synthetic ПРОДАЖБИ.TXT / another company / cut lines built in memory), `ui-check/diary-compare`
+  **54/54** (new: the set through the file chooser, `shots/dc-13-takeover.png`), `compare-sales`, `-purchases`
+  (8), `-protocols`, `-foreign` **byte-identical**, `site-flows` 30/30, `ai-flows` 82/82; and a scratch harness
+  over the engine's sources (edge cases, the cut-name rule, no other .txt taken for ПОКУПКИ.TXT). Not run:
+  `auth-flows` / `service-flows` (they change the admin's settings and news on the shared database).
+  `diary-flows` runs **without** `auth-preload.mjs` (it has its own accounts; with it the „visitor“ is signed
+  in); `ai-flows` needs it.
+- **Deploy:** the office installation (8108) at 12:05 — the tested image itself; the previous one kept for a
+  rollback. 8108 was idle. After: healthy, 0 restarts, no errors logged; on 8108 `diary-flows` **84/84** and
+  `site-flows` 30/30.
+- **Open:** client C's ПОКУПКИ.TXT for 01 and 02.2026 (expected; they join as they are — the counts in
+  `diary-flows` are pinned to the three files by name); whether the tool should suggest „Не се очакват в НАП“
+  when the books hold many self-charge protocols; a ПОКУПКИ.TXT on the НАП side (what was filed, against the
+  books) works only as a diary, not as a declaration — not asked for.
+- **In this package** since 2026-12-04 (`main`).
+
+---
+
 ## 2026-11-18 (3) — Live on 8108; `SCHETI_PROXY`; two handoff packages (Docker / without Docker)
 
 **Goal:** run the current version on the office installation (8108), and prepare two
