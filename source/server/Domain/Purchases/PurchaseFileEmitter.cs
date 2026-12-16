@@ -200,8 +200,9 @@ namespace SchetiSalesConvertor.Purchases
             //
             // The marker is the payable's „Дефиниране на подсметка" code: "PN"
             // unless the run sets CreditMarker. With CurrencyOperations (the
-            // foreign OCR lane with „Вид Доставчик" on — either choice since
-            // 2026-12-06) a document in a currency other than EUR carries its
+            // OCR lanes with „Вид Доставчик" on — the foreign one, either choice
+            // since 2026-12-06; the ordinary one since 2026-12-15) a document in
+            // a currency other than EUR carries its
             // amount in that currency in the quantity slot (the rate is
             // Счетоводство Плюс's: EUR amount ÷ currency amount), under
             // CurrencyCreditMarker — PV for „Доставчик - количество", PN for

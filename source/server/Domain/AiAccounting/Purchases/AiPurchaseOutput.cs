@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using SchetiSalesConvertor.Purchases;
 
 namespace SchetiSalesConvertor.AiAccounting.Purchases
@@ -31,54 +33,59 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
             return Generate(batch, true);
         }
 
+        // The desktop's file: every amount as the export has it, "PN" on every
+        // payable, no currency amounts. What the parity check compares
+        // (tools/compare-ai.mjs through /dev/generate).
         public static string Generate(AiPurchaseBatch batch, bool includeQuantities)
         {
-            return Generate(batch, includeQuantities, false, null, null);
+            return Write(batch, batch?.Documents, includeQuantities, false, null);
         }
 
-        public static string Generate(AiPurchaseBatch batch, bool includeQuantities,
-                                      bool currencyOperations, string currencyMarker)
-        {
-            return Generate(batch, includeQuantities, currencyOperations, currencyMarker, null);
-        }
-
-        // „Вид Доставчик" on the foreign export (until 2026-12-03 «Количествени
-        // сметки» with «Количество» / «Валутни операции») — two choices for
-        // what the quantity slots carry and which code the payable gets:
+        // The web lanes' file. „Вид Доставчик" (2026-11-16 on the foreign export
+        // as «Количествени сметки» with «Количество» / «Валутни операции»; renamed
+        // 2026-12-03; on the ordinary one since 2026-12-15) — two choices for what
+        // the quantity slots carry and which code the payable gets:
         //
         //   „Доставчик - количество (PV)" (currencyOperations false): the
-        //     quantities (col T) on the expense debits, as on every lane; a
-        //     document that is not in EUR also gets Σ col Z on the payable,
-        //     under `quantityMarker` (2026-12-06 — the owner: Счетоводство
-        //     Плюс takes another code than PN only with a currency, so a EUR
-        //     document keeps "PN" and an empty slot, else the program changes
-        //     the account's type). A null `quantityMarker` — what the 2-/4-
-        //     argument overloads pass — writes "PN" and no currency amount on
-        //     every payable, the desktop's file, so the parity check
-        //     (tools/compare-ai.mjs, /dev/generate) still compares like for like;
+        //     quantities (foreign col T, ordinary col S) on the expense debits, as
+        //     on every lane; a document that is not in EUR also gets its total in
+        //     its currency (foreign Σ col Z, ordinary Σ col Y) on the payable,
+        //     under `quantityMarker` (2026-12-06 — the owner: Счетоводство Плюс
+        //     takes another code than PN only with a currency, so a EUR document
+        //     keeps "PN" and an empty slot, else the program changes the account's
+        //     type). Null → "PN" and no currency amount on every payable;
         //   „Доставчик неколичествен - валута (PN)" (currencyOperations true):
-        //     Σ col Z on the payable of every document that is not in EUR,
-        //     under `currencyMarker` ("PN" when blank), nothing on the expense
-        //     debits; EUR documents keep "PN" and an empty slot.
+        //     the same amount under `currencyMarker` ("PN" when blank), nothing on
+        //     the expense debits; EUR documents keep "PN" and an empty slot.
         //
         // So the two choices differ only in the expense debits' quantities and
         // in the code. With the main switch off nothing is written in any slot
-        // and every payable gets "PN", as before. Both are ignored on the
-        // ordinary export.
+        // and every payable gets "PN".
+        //
+        // The amounts are euro whatever the switch says. The foreign export has
+        // them; on the ordinary one a document in another currency is converted
+        // (AiPurchaseEuroDocument, by the rate the web lane found for it).
         public static string Generate(AiPurchaseBatch batch, bool includeQuantities,
                                       bool currencyOperations, string currencyMarker,
                                       string quantityMarker)
         {
-            bool foreign = batch != null && batch.ForeignLayout;
-            bool currency = includeQuantities && currencyOperations && foreign;
-            bool quantity = includeQuantities && !currencyOperations && foreign && quantityMarker != null;
+            bool currency = includeQuantities && currencyOperations;
+            bool quantity = includeQuantities && !currencyOperations && quantityMarker != null;
+            return Write(batch, batch?.Documents.Select(AiPurchaseEuroDocument.For),
+                         includeQuantities && !currency,
+                         currency || quantity, currency ? currencyMarker : quantityMarker);
+        }
+
+        private static string Write(AiPurchaseBatch batch, IEnumerable<IPurchaseEmitDocument> documents,
+                                    bool includeQuantities, bool currencyAmounts, string currencyCode)
+        {
             var options = new PurchaseEmitOptions
             {
-                IncludeQuantities = includeQuantities && !currency,
+                IncludeQuantities = includeQuantities,
                 // a document not in EUR: its amount in that currency and the
                 // choice's code on the payable; EUR documents: PN, empty slot
-                CurrencyOperations = currency || quantity,
-                CurrencyCreditMarker = currency ? currencyMarker : quantityMarker,
+                CurrencyOperations = currencyAmounts,
+                CurrencyCreditMarker = currencyCode,
                 AccountingDateEqualsDocDate = batch != null && batch.AccountingDateEqualsDocDate,
                 // Historically a compile-time const `EqualizeRow2Enabled = true`
                 // in this file. Kept true; the licensed module exposes it as a
@@ -92,7 +99,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
 
             return PurchaseFileEmitter.Generate(
                 batch == null ? null : batch.ClientEik,
-                batch == null ? null : batch.Documents,
+                documents,
                 options);
         }
     }

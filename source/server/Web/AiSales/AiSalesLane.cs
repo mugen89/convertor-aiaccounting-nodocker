@@ -292,20 +292,7 @@ namespace SchetiSalesConvertor.Web.AiSales
             if (!s.Tested || !AiSalesCurrency.Shown(b))
                 throw new ApiException("„Курс към дата…“ е за документите във валута след «Провери» с „Вид Клиент“.", DialogTitle);
 
-            DateTime? day = null;
-            string raw = (req?.Date ?? "").Trim();
-            if (raw.Length > 0)
-            {
-                DateTime parsed;
-                if (!DateTime.TryParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed))
-                    throw new ApiException("Невалидна дата.", DialogTitle);
-                if (parsed.Date > RatesService.Today)
-                    throw new ApiException("За бъдеща дата няма курс — изберете днешна или по-ранна дата.", DialogTitle);
-                if (parsed.Year < 2000)
-                    throw new ApiException("Изберете дата след 01.01.2000.", DialogTitle);
-                day = parsed.Date;
-            }
-
+            DateTime? day = AiCurrencyRates.PickedDay(req?.Date, DialogTitle);
             List<int> positions = req?.DocIds == null || req.DocIds.Length == 0
                 ? null
                 : req.DocIds.Select(id => id - 1).ToList();
@@ -725,13 +712,7 @@ namespace SchetiSalesConvertor.Web.AiSales
                 AiGrid.Col("folder", "Папка", "right"),
             };
             if (AiSalesCurrency.Shown(b))
-                list.InsertRange(list.FindIndex(c => c.Key == "total") + 1, new[]
-                {
-                    AiGrid.Col("cur", "Валута", "center"),
-                    AiGrid.Col("rday", "Курс към", "center"),
-                    AiGrid.Col("rate", "Курс за 1 €", "right"),
-                    AiGrid.Col("curamt", "Във валута", "right"),
-                });
+                list.InsertRange(list.FindIndex(c => c.Key == "total") + 1, AiCurrencyRates.Columns());
             return list;
         }
 
@@ -777,44 +758,11 @@ namespace SchetiSalesConvertor.Web.AiSales
             };
             if (currency)
             {
-                AddCurrency(d, v, k, row.X);
+                AiCurrencyRates.Cells(d.Currency, AiSalesCurrency.IsForeign(d), d.CurrencyRateDate, d.RawDocDate, v, k, row.X);
                 row.S = AiGrid.Blob(v);
             }
             AiGrid.MarkGreek(row, "num", d.DocNumberGreek);
             return row;
-        }
-
-        // „Вид Клиент" (2026-12-06 as „Клиент във валута"): the four currency cells. x.cur marks a
-        // document in another currency («Курс към дата…» counts them), x.rateNote
-        // is the tooltip of the day and the rate.
-        private static void AddCurrency(AiAccountingDocument d, Dictionary<string, object> v,
-                                        Dictionary<string, double?> k, Dictionary<string, object> x)
-        {
-            var c = d.Currency;
-            bool foreign = AiSalesCurrency.IsForeign(d);
-            v["cur"] = c == null ? "" : c.Code ?? "различни";
-            v["rday"] = foreign && c.Day != null
-                ? AiSalesCurrency.Date(c.Day.Value) + (d.CurrencyRateDate != null ? " ✎" : "")
-                : "";
-            v["rate"] = c?.PerEuro != null ? AiSalesCurrency.Rate(c.PerEuro.Value) : foreign ? "—" : "";
-            v["curamt"] = c?.Amount != null ? c.Amount.Value.ToString("0.00", Formats.BG) : "";
-            k["rday"] = foreign ? Formats.DateKey(c.Day) : null;
-            k["rate"] = c?.PerEuro != null ? (double)c.PerEuro.Value : (double?)null;
-            k["curamt"] = c?.Amount != null ? (double)c.Amount.Value : (double?)null;
-            if (!foreign) return;
-
-            x["cur"] = true;
-            var note = new List<string>();
-            if (d.CurrencyRateDate != null)
-            {
-                DateTime? own = AiAccParse.Date(d.RawDocDate);
-                note.Add("Избрана дата за курса" + (own != null ? " (датата на документа е " + AiSalesCurrency.Date(own.Value) + ")" : ""));
-            }
-            if (c.Published != null && c.Day != null && c.Published.Value != c.Day.Value)
-                note.Add("Курсът е от таблицата на " + AiSalesCurrency.Date(c.Published.Value));
-            if (c.Code == Currencies.Lev)
-                note.Add("Фиксиран курс на лева: " + AiSalesCurrency.Rate(Currencies.LevaPerEuro) + " за 1 €");
-            if (note.Count > 0) x["rateNote"] = string.Join(" · ", note);
         }
 
         internal static List<GridRowDto> MasterRows(AiAccountingBatch b)

@@ -4,9 +4,10 @@ import { DateInput } from '@/components/DateInput';
 import { Modal } from '@/components/ui';
 import type { GridRow } from '@/components/grid/types';
 
-// „Счетоводство Плюс - Приходи" — «Курс към дата…» („Клиент във валута",
-// 2026-12-06; „Вид Клиент" since 2026-12-07). A document in another currency takes the rate for its date by
-// default (the owner); here the user picks another day for the documents picked
+// «Курс към дата…» — „Счетоводство Плюс - Приходи" („Клиент във валута",
+// 2026-12-06; „Вид Клиент" since 2026-12-07) and „Разходи" (2026-12-15). A
+// document in another currency takes the rate for its date by default (the
+// owner); here the user picks another day for the documents picked
 // in the grid or for all of them, or puts them back on the document date. The
 // server re-validates: a day without a rate is a problem in the check.
 // The grid marks such documents x.cur and keeps the day's key (yyyymmdd) in k.rday.

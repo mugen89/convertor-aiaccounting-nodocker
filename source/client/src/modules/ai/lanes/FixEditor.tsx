@@ -35,6 +35,8 @@ const SPLIT_KEY = 'scheti.ai.fix.split';
 export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi; onClose: (s: LaneState | null) => void }) {
   const [data, setData] = useState<FixData | null>(null);
   const [rows, setRows] = useState<GridRow[]>(NO_ROWS);
+  const [columns, setColumns] = useState<GridColumn[]>(NO_COLS);
+  const [masterWidths, setMasterWidths] = useState<Record<string, number>>({});
   const [client, setClient] = useState<ClientLabel | null>(null);
   const [subtotal, setSubtotal] = useState<SubtotalButton | null>(null);
   const [detail, setDetail] = useState<DetailData | null>(null);
@@ -60,6 +62,17 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
   const followSelection = useRef(true);
   const seq = data?.seq ?? 0;
 
+  // The documents grid's columns, sized when they come: with the editor, and
+  // when an edit brings others (purchases: the rate's, 2026-12-15).
+  const columnsRef = useRef<GridColumn[]>(NO_COLS);
+  const takeColumns = useCallback((next: GridColumn[], forRows: GridRow[]) => {
+    const keys = (list: GridColumn[]) => list.map((c) => c.key).join();
+    if (keys(next) === keys(columnsRef.current)) return;
+    columnsRef.current = next;
+    setColumns(next);
+    setMasterWidths(autoWidths(next, forRows));
+  }, []);
+
   // ===== load (the constructor's Bind: first document selected) =====
   useEffect(() => {
     let alive = true;
@@ -68,6 +81,7 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
       .then((d) => {
         if (!alive) return;
         setData(d);
+        takeColumns(d.columns, d.rows);
         setRows(d.rows);
         setClient(d.client);
         setSubtotal(d.subtotal);
@@ -77,7 +91,7 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
     return () => {
       alive = false;
     };
-  }, [api, onClose]);
+  }, [api, onClose, takeColumns]);
 
   // ===== detail of the current document (ShowDetail) =====
   const reqSeq = useRef(0);
@@ -101,6 +115,7 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
   }, [currentId, data, api]);
 
   const applyReply = useCallback((r: EditorReply & { applied?: boolean }) => {
+    if (r.columns) takeColumns(r.columns, r.rows);
     setRows(r.rows);
     setClient(r.client);
     setSubtotal(r.subtotal);
@@ -108,7 +123,7 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
     setMessage(r.message ?? null);
     if (r.fields) setFields(r.fields);
     else if (r.applied && r.detail) setFields(r.detail.ops);
-  }, []);
+  }, [takeColumns]);
 
   const busy = useRef(false);
   const run = useCallback(async (fn: () => Promise<void>) => {
@@ -125,9 +140,7 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
 
   // ===== master grid =====
   const masterRows = useMemo(() => (onlyIssues ? rows.filter((r) => onlyIssues.has(r.id)) : rows), [rows, onlyIssues]);
-  const columns = data?.columns ?? NO_COLS;
   const gv = useGridView(masterRows, columns);
-  const masterWidths = useMemo(() => (data ? autoWidths(data.columns, data.rows) : {}), [data]);
   const masterWidthFor = useCallback((c: GridColumn) => masterWidths[c.key], [masterWidths]);
   const masterTint = useCallback(
     (row: GridRow, col: GridColumn) => (isGreekCell(row, col) ? GREEK_TINT : row.x?.issues ? 'var(--danger-soft)' : undefined),
@@ -406,7 +419,7 @@ export function FixEditor({ cfg, api, onClose }: { cfg: LaneConfig; api: LaneApi
             <span className="ail-legend">
               <i className="lg-miss" /> липсва
               <i className="lg-dup" /> дубликат
-              <i className="lg-viol" /> дан. период / к.22–24
+              <i className="lg-viol" /> дан. период / к.22–24 / валута
               <i className="lg-greek" /> гръцки букви → латински
             </span>
             <button

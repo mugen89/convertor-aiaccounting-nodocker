@@ -47,6 +47,12 @@ namespace SchetiSalesConvertor.Web.AiPurchases
             if (foreign)
                 g.MapPost("/reset", (HttpContext ctx) => Reply.Ok(AiPurchasesLane.Reset(ctx.Workspace(), true)));
 
+            // „Разходи" — the day of the rate for documents in another currency
+            // (web, 2026-12-15); the foreign export has both amounts.
+            if (!foreign)
+                g.MapPost("/rate-date", (HttpContext ctx, AiRateDateRequest req) =>
+                    Reply.Ok(AiPurchasesLane.RateDate(ctx.Workspace(), req)));
+
             g.MapPost("/file", async (HttpContext ctx) =>
             {
                 var ws = ctx.Workspace();

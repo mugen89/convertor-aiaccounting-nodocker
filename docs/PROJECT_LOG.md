@@ -10,6 +10,83 @@ is still open. Newest entries first. Setup and moving the projects:
 
 ---
 
+## 2026-12-15 — Разходи: „Вид Доставчик“ as on „Чуждестранни разходи“; documents in another currency booked in euro (OUTPUT CHANGE for such documents)
+
+The quantities and the currencies of „Чуждестранни разходи“ were asked for on the ordinary purchases lane too
+(`/ai/purchases`, `/api/ai-purchases/ordinary`).
+
+- **What was wrong without it.** The foreign export has both amounts of a document (col Z in its currency, col AI
+  „Обща сума евро“). The ordinary one has only the first: V / X / Y and the VAT credit's AB–AF are in the currency of
+  col T. The lane wrote them as they are, so an invoice for 1 234,56 dollars was booked as 1 234,56 euro. **Files
+  imported before this change with such an invoice have it at the dollar number.**
+- **Now:**
+  - **„Вид Доставчик“** in place of «Количествени сметки» (on by default, as that was), with the foreign lane's two
+    choices, code boxes, hover and ⓘ. A document in euro keeps PN and an empty slot, always.
+
+    | „Вид Доставчик“ | Дт accounts | Кт of a document in another currency |
+    |---|---|---|
+    | on, „Доставчик - количество“ (default) | article quantities (S) | code **PV**, Σ Y in its currency |
+    | on, „Доставчик неколичествен - валута“ | no quantities | code **PN**, Σ Y in its currency |
+    | off | no quantities | PN, nothing |
+
+  - **The amounts of a document in another currency go in euro in all three rows**: ÷ the „за 1 евро“ rate of the
+    document date from „Валутни курсове“ (a made-up 1 234,56 USD of 15.06.2026 → `K401|PV|$|1063,63|1234,56|`). On the
+    foreign lane the amounts are euro whatever the switch says, so they are here: a switch about quantities does not
+    decide what an amount means. A file with euro documents only is byte for byte what it was.
+  - **Leva:** posted from 01.01.2026 → by the fixed 1,95583, the leva beside it; posted before → as in the file (the
+    books were in leva). Posted = the accounting date: from the tax period, or the document date with „Сч. дата =
+    дата на документа“. A third currency posted before 2026 is a problem that says why.
+  - **Cents:** the total and the VAT are rounded on their own (half away from zero); the accounts and the diary's
+    amounts get the left-over cents, at most one each, so the statement balances and the diary says the same. A gap
+    that is in the export stays visible.
+  - **«Провери»** finds: two currencies in one document (a line with an amount and no currency is in euro; one without
+    amounts does not count), a code that is no currency (T painted), no document date, no rate for the day, and a
+    diary document whose AB–AF do not add up to Y (they may be in another currency than the rest).
+  - **«Курс към дата…»**, the four columns (Валута / Курс към / Курс за 1 € / Във валута) and the tile „Във валута“,
+    as on „Приходи“, whenever the file has such a document. „Основа“, „ДДС“, „Общо“ and „Операции (имена)“ are in euro;
+    „Редове на документа“ shows the file's own amounts with their currency and says so.
+  - **The editor** has `[T] Валута` after `[S]`, always. A currency typed there turns the document's amounts into euro
+    and brings the columns at once (the reply carries them).
+  - The switch, the choice and the codes do not re-lock a finished check here (it is the same under each; the summary
+    line follows). On the foreign lane they do, as before. The choice goes back to the first with each new file, the
+    codes stay for the tab. A code is asked for only when a document in another currency is there to carry it.
+  - „Сч. дата = дата на документа“ is above „Вид Доставчик“ on this page, so that it stays in sight on a low window.
+- **Not changed:** the cash statement (Дт 401 PN / Кт 501) — in euro, without the amount in the currency, as on
+  „Приходи“; the foreign lane; the sales lane's output (its rate code moved to a shared place, below).
+- **Code.** New: `Domain/AiAccounting/Purchases/AiPurchaseEuroDocument.cs` (the document in euro, as the shared
+  writer's `IPurchaseEmitDocument` — `PurchaseFileEmitter`'s code is unchanged), `Web/AiPurchases/AiPurchasesCurrency.cs`
+  (which documents, by which rate, what is a problem; runs after every `Validate`), `Web/AiCommon/AiCurrencyRates.cs`
+  (the rate, its messages and columns — taken out of `AiSalesCurrency`, shared by the two lanes). `AiPurchaseParser`
+  reads col T. `AiPurchaseOutput.Generate` with two arguments is still the desktop's file, which `/dev/generate` and
+  `compare-ai` use. No database change. Visitors without an account have all of it (the rates are read from memory).
+- **Verified** (old build against new):
+  - 13 real ordinary exports, both date rules, both quantity modes: every file identical except the ones with a
+    document in dollars or in leva of 2026, which differ in that document only; the raw files (`/dev/generate`) all
+    identical, and on screen nothing else moved;
+  - a real export of 367 documents, four of them in dollars: under each of the three settings exactly those four
+    differ, and every statement balances;
+  - 1500 random documents in nine currencies, with discounts, credit notes and mixed VAT credit, under the three
+    settings: every statement balances, every diary equals its statement, no account is a cent away from its own amount.
+  - **This package's build** (`docker build ./source`, the same as `app/`): `compare-ai` 118, `compare-purchases`,
+    `-foreign`, `-sales`, `-protocols`, `-aiprot-micro`, all byte-identical; `ai-flows` **247/247** (73 new, on two
+    invented samples — the euro amounts worked out apart, in whole numbers, from the rates the page „Валутни курсове“
+    shows), `site-flows` 30/30, `conversions-flows`; in the browser the new `purchases-currency.mjs` **49**,
+    `foreign-currency.mjs` 47, `sales-currency.mjs` 61, `site.mjs` 40, `ai.mjs`; no browser errors.
+- **Open:**
+  - no real document in another currency that goes into the diary was seen: the five real ones are all „без дневник“.
+    The rule for AB–AF comes from the layout, and the check above stops it if the export does otherwise;
+  - the cash statement of a document in another currency closes the payable in euro only;
+  - a credit note goes by the rate of its own date, so it may not clear its invoice to the cent in euro. «Курс към
+    дата…» puts it on the invoice's date; whether that should be the rule is for the accountants.
+
+**In this package** since 2026-12-16 (`main`). On the live server (`ai-acc-version`: .NET 8, the sub-path) it adds one
+**new URL**, `POST /api/ai-purchases/ordinary/rate-date`, and nothing for the database; no C# newer than 12. **It needs the
+exchange rates there** („Валутни курсове“: outbound HTTPS to `www.bnb.bg`): without them a document in another
+currency on „Разходи“ stays a problem in «Провери», where until now it went through at the wrong amount. It runs on the
+office installation since 2026-12-15.
+
+---
+
 ## 2026-12-07 (7) — „Валутни курсове“: the days before the euro in leva, as БНБ published them; every date field dd.mm.yyyy
 
 Two requests from the users of the rates page: Bulgaria took the euro on 01.01.2026, so the days before it are

@@ -24,8 +24,9 @@ namespace SchetiSalesConvertor.Web.AiCommon
     {
         public bool? Quantities { get; set; }
         public bool? AccDate { get; set; }
-        // „Чуждестранни разходи" (AiLaneSession.CurrencyMode / CurrencyMarker /
-        // QuantityMarker), and since 2026-12-06 „Приходи" (since 2026-12-07
+        // „Чуждестранни разходи" and since 2026-12-15 „Разходи" (AiLaneSession.
+        // CurrencyMode / CurrencyMarker / QuantityMarker), and since 2026-12-06
+        // „Приходи" (since 2026-12-07
         // „Вид Клиент": CurrencyMode / CurrencyMarker, and NonQuantity /
         // NonQuantityMarker for its second choice).
         public bool? Currency { get; set; }
@@ -35,8 +36,8 @@ namespace SchetiSalesConvertor.Web.AiCommon
         public string NonQuantityMarker { get; set; }
     }
 
-    // „Приходи" — „Курс към дата…" (2026-12-06): the documents (DocIds, the
-    // grid's ids; none = every document in another currency) and the day,
+    // „Приходи" — „Курс към дата…" (2026-12-06), and „Разходи" (2026-12-15): the
+    // documents (DocIds, the grid's ids; none = every document in another currency) and the day,
     // yyyy-MM-dd — empty = back to the document date.
     public sealed class AiRateDateRequest
     {
@@ -120,10 +121,11 @@ namespace SchetiSalesConvertor.Web.AiCommon
         public bool AccDate;                 // chkAccDate (designer: Unchecked)
         public int Seq;                      // bumps on every fresh parse, so a stale editor can't write into a new batch
 
-        // „Счетоводство Плюс - Чуждестранни разходи" only (web, 2026-11-16;
-        // renamed 2026-12-03) — the two choices under „Вид Доставчик" (formerly
-        // «Количествени сметки»), each with the payable's code („Дефиниране на
-        // подсметка"):
+        // „Счетоводство Плюс - Чуждестранни разходи" (web, 2026-11-16; renamed
+        // 2026-12-03) and, since 2026-12-15, „Разходи" — the two choices under
+        // „Вид Доставчик" (formerly «Количествени сметки»), each with the payable's
+        // code („Дефиниране на подсметка"; the columns are the foreign export's,
+        // on the ordinary one the quantities are col S and the amount col Y):
         //   false = „Доставчик - количество (PV)" (formerly «Количество»): the
         //           quantities (col T), as on every lane, and — since
         //           2026-12-06 — on a document not in EUR its amount in that
@@ -134,7 +136,7 @@ namespace SchetiSalesConvertor.Web.AiCommon
         //           CurrencyMarker on the payable; no quantities.
         // Back to the first with every new file: booking in a currency is
         // always switched on by hand. The codes the user typed are kept for the
-        // tab (the page resets the tab when it is left).
+        // tab (the foreign page resets the tab when it is left).
         //
         // „Счетоводство Плюс - Приходи" (2026-12-06 as „Клиент във валута"
         // under «Количествени сметки»; since 2026-12-07 „Вид Клиент", on its
@@ -183,7 +185,8 @@ namespace SchetiSalesConvertor.Web.AiCommon
     // for a партида — A (активна) or P (пасивна) and a letter A–Z, or *A / *B
     // (активно-пасивна). Their meanings are the page's ⓘ list (client:
     // modules/ai/lanes/AccountCodes.tsx). The payable's code on „Чуждестранни
-    // разходи" and, since 2026-12-06, the receivable's on „Приходи".
+    // разходи" and (since 2026-12-15) „Разходи", the receivable's on „Приходи"
+    // (since 2026-12-06).
     public static class AiAccountCodes
     {
         public const int MaxLength = 20;

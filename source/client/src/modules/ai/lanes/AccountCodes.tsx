@@ -1,7 +1,7 @@
 // „Дефиниране на подсметка" — the codes Счетоводство Плюс knows for a партида,
 // as the accountants listed them (the owner, 2026-12-03). „Счетоводство Плюс -
-// Чуждестранни разходи" writes one of them to the payable (Кт) under „Вид
-// Доставчик", and „Счетоводство Плюс - Приходи" (2026-12-06) to the receivable
+// Чуждестранни разходи" and (2026-12-15) „Разходи" write one of them to the
+// payable (Кт) under „Вид Доставчик", „Приходи" (2026-12-06) to the receivable
 // (Дт) under „Вид Клиент" (until 2026-12-07 „Клиент във валута"); the ⓘ beside
 // each lists them all, and hovering the code box says what the code in it means.
 //

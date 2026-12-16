@@ -48,11 +48,13 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         public string Comment { get; set; }          // AO
         public string FolderCode { get; set; }       // AP
 
-        // FOREIGN export only (AiForeignPurchaseParser); null on the ordinary
-        // lane, which does not read them. The amounts above are EUR there — these
-        // two keep the invoice's own currency for „Валутни операции".
-        public string Currency { get; set; }          // U  Валута (EUR / USD / …)
-        public string RawCurrencyTotal { get; set; }  // Z  Обща сума продавач, in that currency
+        // The invoice's currency (EUR / USD / …). On the FOREIGN export
+        // (AiForeignPurchaseParser) the amounts above are EUR and these two keep
+        // the invoice's own: the code and the total in it. The ordinary export
+        // has only the code (T, read since 2026-12-15) — the amounts above ARE
+        // in that currency (AiPurchaseDocument.Conversion).
+        public string Currency { get; set; }          // U  Валута (ordinary: T)
+        public string RawCurrencyTotal { get; set; }  // Z  Обща сума продавач, in that currency (foreign only)
 
         // Web, 2026-12-03: D as the file (or an edit) gave it when it held Greek
         // letters — DocNumber carries them in Latin (GreekLetters). Null otherwise.

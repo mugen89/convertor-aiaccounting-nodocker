@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using SchetiSalesConvertor.AiAccounting;
-using SchetiSalesConvertor.Web.Infrastructure;
+using SchetiSalesConvertor.Web.AiCommon;
 using SchetiSalesConvertor.Web.Rates;
 
 namespace SchetiSalesConvertor.Web.AiSales
@@ -49,6 +48,7 @@ namespace SchetiSalesConvertor.Web.AiSales
         // неколичествен - валута".
         public const string NonQuantityCode = "AN";
 
+        private const string Option = "Вид Клиент";
         private const string Field = "Валута";
 
         // After every AiAccountingValidator.Validate (which drops the issues
@@ -62,18 +62,20 @@ namespace SchetiSalesConvertor.Web.AiSales
                 return;
             }
 
-            var store = RateStore.Instance;
-            HashSet<string> everKnown = null; // the codes the tables have had — read once, only for a message
+            HashSet<string> everKnown = null;
             foreach (var d in batch.Documents)
             {
-                var c = Resolve(d, store);
+                var c = Resolve(d);
                 d.Currency = c;
-                if (!c.IsEuro) Report(d, c, store, ref everKnown);
+                if (c.IsEuro) continue;
+                bool inCells;
+                string problem = AiCurrencyRates.Problem(c, Option, ref everKnown, out inCells);
+                if (problem != null) Report(d, problem, inCells);
             }
         }
 
         // The document's currency, the day and rate it takes, the amount in it.
-        private static AiAccountingCurrency Resolve(AiAccountingDocument d, RateStore store)
+        private static AiAccountingCurrency Resolve(AiAccountingDocument d)
         {
             string code = null, raw = null;
             bool mixed = false;
@@ -92,57 +94,29 @@ namespace SchetiSalesConvertor.Web.AiSales
 
             DateTime? day = d.CurrencyRateDate ?? AiAccParse.Date(d.RawDocDate);
             if (day == null) return cur;
-            cur.Day = day.Value.Date;
-
-            if (cur.Code == Currencies.Lev)
-            {
-                // fixed by law — no table needed
-                cur.PerEuro = Currencies.LevaPerEuro;
-                cur.Published = cur.Day;
-            }
-            else if (Currencies.IsCode(cur.Code))
-            {
-                var rate = store.Find(cur.Code, cur.Day.Value);
-                if (rate != null)
-                {
-                    cur.PerEuro = rate.PerEuro;
-                    cur.Published = rate.Published;
-                }
-            }
+            AiCurrencyRates.Find(cur, day.Value);
 
             if (cur.PerEuro.HasValue)
                 cur.Amount = Math.Round(d.SumTotal * cur.PerEuro.Value, 2, MidpointRounding.AwayFromZero);
             return cur;
         }
 
-        // The problems of a document not in euro: the lines disagree, the code
-        // is not a currency, no date, or no rate for the day.
-        private static void Report(AiAccountingDocument d, AiAccountingCurrency c, RateStore store,
-                                   ref HashSet<string> everKnown)
+        // A problem of the cells goes on each line's col T, the rest on the
+        // document.
+        private static void Report(AiAccountingDocument d, string message, bool inCells)
         {
-            if (c.Code == null)
+            if (!inCells)
             {
-                PaintCurrencyCells(d, "Редовете на документа са в различни валути (кол. T) — "
-                                     + "„Вид Клиент“ изисква една валута за документ.");
+                d.AddIssue(new AiAccountingIssue
+                {
+                    Type = AiIssueType.CurrencyProblem,
+                    SourceRow = 0,
+                    Column = -1,
+                    Field = Field,
+                    Message = message,
+                });
                 return;
             }
-            if (c.Code != Currencies.Lev && !Currencies.IsCode(c.Code))
-            {
-                PaintCurrencyCells(d, "Непозната валута „" + c.Raw + "“ (кол. T) — очаква се код от три латински букви, "
-                                     + "например USD.");
-                return;
-            }
-            if (c.Day == null)
-            {
-                d.AddIssue(DocIssue("Няма дата на документа (кол. E) — курсът на " + c.Code + " не може да се определи."));
-                return;
-            }
-            if (c.PerEuro == null)
-                d.AddIssue(DocIssue(NoRateText(c, store, ref everKnown)));
-        }
-
-        private static void PaintCurrencyCells(AiAccountingDocument d, string message)
-        {
             foreach (var line in d.Lines)
             {
                 if (AiAccParse.Norm(line.Currency) == null) continue;
@@ -155,43 +129,6 @@ namespace SchetiSalesConvertor.Web.AiSales
                     Message = message,
                 });
             }
-        }
-
-        private static AiAccountingIssue DocIssue(string message)
-        {
-            return new AiAccountingIssue
-            {
-                Type = AiIssueType.CurrencyProblem,
-                SourceRow = 0,
-                Column = -1,
-                Field = Field,
-                Message = message,
-            };
-        }
-
-        // "Няма курс на GBP към 03.01.2025 (изтеглените курсове започват от
-        // 01.01.2026) — …": why, so the user knows whether another day helps
-        // or the administrator has to download.
-        private static string NoRateText(AiAccountingCurrency c, RateStore store, ref HashSet<string> everKnown)
-        {
-            DateTime day = c.Day.Value;
-            DateTime? first = store.FirstDay(), last = store.LastDay();
-            string why;
-            if (first == null)
-                why = "курсовете още не са изтеглени — Администрация → Валутни курсове";
-            else if (day < first.Value)
-                why = "изтеглените курсове започват от " + Date(first.Value);
-            else if (day > last.Value)
-                why = "последният изтеглен ден е " + Date(last.Value);
-            else if (!store.Knows(day))
-                why = "денят не е изтеглен — Администрация → Валутни курсове";
-            else
-            {
-                if (everKnown == null)
-                    everKnown = new HashSet<string>(store.CurrencyList().Select(p => p.Key), StringComparer.Ordinal);
-                why = everKnown.Contains(c.Code) ? "валутата липсва в таблицата за този ден" : "валутата я няма в таблиците с курсове";
-            }
-            return "Няма курс на " + c.Code + " към " + Date(day) + " (" + why + ") — изберете друга дата с «Курс към дата…».";
         }
 
         // ----- what the launcher shows -----
@@ -242,17 +179,6 @@ namespace SchetiSalesConvertor.Web.AiSales
                            .Select(p => b.Documents[p]).Where(IsForeign).ToList();
             foreach (var d in targets) d.CurrencyRateDate = day?.Date;
             return targets.Count;
-        }
-
-        public static string Date(DateTime day)
-        {
-            return day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
-        }
-
-        // The rate as the tables print it: four decimals at least, up to ten.
-        public static string Rate(decimal perEuro)
-        {
-            return perEuro.ToString("0.0000######", Formats.BG);
         }
     }
 }

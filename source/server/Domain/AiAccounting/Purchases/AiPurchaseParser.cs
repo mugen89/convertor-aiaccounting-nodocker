@@ -105,6 +105,9 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
                 Kind           = AiPurchaseLine.Cell(row, AiPurchaseColumns.Kind),
                 Article        = AiPurchaseLine.Cell(row, AiPurchaseColumns.Article),
                 RawQuantity    = AiPurchaseLine.Cell(row, AiPurchaseColumns.Quantity),
+                // Web, 2026-12-15: the currency the line's amounts are in. The
+                // engine itself does nothing with it (AiPurchaseDocument.Conversion).
+                Currency       = AiPurchaseLine.Cell(row, AiPurchaseColumns.Currency),
                 RawSellerBase  = AiPurchaseLine.Cell(row, AiPurchaseColumns.SellerBase),
                 RawSellerVat   = AiPurchaseLine.Cell(row, AiPurchaseColumns.SellerVat),
                 RawSellerTotal = AiPurchaseLine.Cell(row, AiPurchaseColumns.SellerTotal),

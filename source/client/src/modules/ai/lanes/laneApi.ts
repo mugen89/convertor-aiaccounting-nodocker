@@ -84,7 +84,8 @@ export interface LaneCounts {
   subtotalExcluded?: number;
   subtotalApplied?: number;
   cash?: number;
-  /** foreign lane, and sales with „Вид Клиент" (2026-12-06 as „Клиент във валута"): documents not in EUR, and their currencies ("USD") */
+  /** documents not in EUR, and their currencies ("USD"): always on the foreign lane, on the ordinary purchases when there
+   *  are any (2026-12-15), on sales with „Вид Клиент" (2026-12-06 as „Клиент във валута") */
   currency?: number;
   currencies?: string;
 }
@@ -95,13 +96,13 @@ export interface LaneState {
   foreign?: boolean;
   fileName: string | null;
   quantities: boolean;
-  /** foreign lane: „Доставчик неколичествен - валута" picked under „Вид Доставчик" (false = „Доставчик - количество");
+  /** purchases lanes: „Доставчик неколичествен - валута" picked under „Вид Доставчик" (false = „Доставчик - количество");
    *  sales: „Вид Клиент" on (2026-12-06 as „Клиент във валута" under «Количествени сметки»; on its own since 2026-12-07) */
   currency?: boolean;
-  /** foreign lane: the payable's code for „Доставчик неколичествен - валута" ("PN");
+  /** purchases lanes: the payable's code for „Доставчик неколичествен - валута" ("PN");
    *  sales: the receivable's code for „Клиент - количество" ("AV") */
   marker?: string | null;
-  /** foreign lane: the payable's code for „Доставчик - количество" ("PV") */
+  /** purchases lanes: the payable's code for „Доставчик - количество" ("PV") */
   quantityMarker?: string | null;
   /** sales (2026-12-07): „Клиент неколичествен - валута" picked under „Вид Клиент" (false = „Клиент - количество") */
   nonQuantity?: boolean;
@@ -117,7 +118,7 @@ export interface LaneState {
   counts: LaneCounts | null;
   columns: GridColumn[];
   docs: GridRow[] | null;
-  /** sales (2026-12-06): the grid shows the currency columns — «Курс към дата…» applies */
+  /** sales (2026-12-06) and ordinary purchases (2026-12-15): the grid shows the rates — «Курс към дата…» applies */
   rateDates?: boolean;
 }
 
@@ -164,6 +165,8 @@ export interface FixData {
 
 export interface EditorReply {
   seq: number;
+  /** purchases (2026-12-15): the documents grid's columns — a currency typed in [T] brings the rate's */
+  columns?: GridColumn[];
   rows: GridRow[];
   client: ClientLabel;
   detail: DetailData | null;
@@ -205,7 +208,7 @@ export interface FileOut {
   docs?: number;
 }
 
-/** The partner account's codes („Дефиниране на подсметка"): `marker` / `quantityMarker` on the foreign lane
+/** The partner account's codes („Дефиниране на подсметка"): `marker` / `quantityMarker` on the purchases lanes
  *  (PN / PV), `marker` / `nonQuantityMarker` on the sales lane (AV / AN, 2026-12-07). */
 export interface LaneCodes {
   marker?: string;
@@ -239,7 +242,8 @@ export function laneApi(cfg: LaneConfig) {
     convert: (fileName: string, quantities: boolean, codes: LaneCodes = {}) =>
       api.post<{ file?: FileOut; state: LaneState }>(p('/convert'), { fileName, quantities, ...codes }, { busy: 'Конвертиране…' }),
     split: () => api.post<{ ok?: FileOut; issues?: FileOut; state: LaneState }>(p('/split'), {}, { busy: 'Разделяне на файла…' }),
-    /** sales, „Вид Клиент": the rate's day (yyyy-MM-dd, null = the document date) for documents (none = all in a currency) */
+    /** sales with „Вид Клиент", ordinary purchases: the rate's day (yyyy-MM-dd, null = the document date) for documents
+     *  (none = all in a currency) */
     rateDate: (seq: number, docIds: number[], date: string | null) =>
       api.post<{ changed: number; state: LaneState }>(p('/rate-date'), { seq, docIds, date }, { busy: 'Курсове…' }),
     subtotal: (confirm: boolean) => api.post<ConfirmReply | { applied?: boolean; state: LaneState }>(p('/subtotal'), { confirm }),

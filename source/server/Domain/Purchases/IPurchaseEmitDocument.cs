@@ -68,8 +68,8 @@ namespace SchetiSalesConvertor.Purchases
 
         // The document's total in its invoice currency when that is not EUR;
         // null otherwise — and for every producer without the concept (the
-        // licensed lanes, the ordinary OCR lane), hence the default. Read only
-        // with PurchaseEmitOptions.CurrencyOperations on — see BuildRow2.
+        // licensed lanes), hence the default. Read only with
+        // PurchaseEmitOptions.CurrencyOperations on — see BuildRow2.
         decimal? CurrencyAmount => null;
 
         // ===== Row 3 (POK) =====
@@ -126,9 +126,10 @@ namespace SchetiSalesConvertor.Purchases
         // passes the client's preference.
         public bool ForeignHeaderOnly { get; set; }
 
-        // „Вид Доставчик" on the foreign OCR lane — „Доставчик неколичествен -
-        // валута (PN)" since 2026-11-16 («Валутни операции» until 2026-12-03),
-        // „Доставчик - количество (PV)" too since 2026-12-06. A document with a
+        // „Вид Доставчик" on the OCR lanes — on the foreign one „Доставчик
+        // неколичествен - валута (PN)" since 2026-11-16 («Валутни операции»
+        // until 2026-12-03) and „Доставчик - количество (PV)" since 2026-12-06,
+        // on the ordinary one both since 2026-12-15. A document with a
         // CurrencyAmount writes it in the payable's quantity slot — the amount
         // in the invoice currency, from which Счетоводство Плюс derives the
         // exchange rate (EUR amount ÷ currency amount) — under

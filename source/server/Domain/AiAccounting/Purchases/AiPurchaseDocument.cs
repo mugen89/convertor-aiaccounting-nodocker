@@ -89,8 +89,9 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         // The invoice currency of the lines (col U), upper-case — "EUR" for EUR
         // in any spelling or for a blank cell, as the parser reads the amounts.
         // Null when the lines disagree (MixedCurrency). SumCurrency = Σ col Z,
-        // the document's total in that currency. Set by ResolveCurrency; the
-        // ordinary lane reads no currency, so it is always "EUR" / 0 there.
+        // the document's total in that currency. Set by ResolveCurrency and read
+        // only on the foreign export (IsForeignCurrency); on the ordinary one
+        // the web lane works the currency out — Conversion below.
         public string Currency { get; private set; }
         public bool MixedCurrency { get; private set; }
         public decimal SumCurrency { get; private set; }
@@ -108,6 +109,24 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         // document is (or partly is) in a currency other than EUR: then every
         // line needs its Z, and conflicting U cells are tinted in the editor.
         public bool CurrencyChecked { get; set; }
+
+        // ===== INTO EURO (ordinary export — web, 2026-12-15) =====
+        // The ordinary export has the amounts in the invoice's own currency
+        // (col T) and, unlike the foreign one, no total in euro. After every
+        // validation the web lane works out the document's currency and the rate
+        // it takes (Web/AiPurchases/AiPurchasesCurrency); the file is written
+        // through AiPurchaseEuroDocument, which does the dividing. The amounts
+        // of this class stay as the export has them. Null on the foreign export
+        // and wherever the web lane is not involved — then nothing is converted.
+        public AiAccountingCurrency Conversion { get; set; }
+
+        // „Курс към дата…": the day the user picked for the rate; null = the
+        // document date. Survives edits and new checks, not a new file.
+        public DateTime? RateDate { get; set; }
+
+        // The problem is in col T itself — the lines name different currencies
+        // or an unknown one: the editor paints those cells. Set with Conversion.
+        public bool CurrencyCellsWrong { get; set; }
 
         // ===== DERIVED (set by Resolve) =====
         public string MainOperationCode { get; private set; }
@@ -213,6 +232,7 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
             IsDuplicate = false;
             HasDateViolation = false;
             CurrencyChecked = false;
+            CurrencyCellsWrong = false;
         }
 
         // A cell the fix editor should paint red: a critical column left empty.
@@ -262,12 +282,13 @@ namespace SchetiSalesConvertor.AiAccounting.Purchases
         // document has a month violation. The user fixes either column (or re-checks
         // «Сч. дата = дата на документа» to ignore and post on the document date).
         // With „Валутни операции", a document whose lines name different
-        // currencies has its U cells painted the same way.
+        // currencies has its U cells painted the same way — and so has a
+        // document of the ordinary export its T cells (CurrencyCellsWrong).
         public bool IsViolationCell(int sourceRow, int src)
         {
             if (HasDateViolation && (src == AiPurchaseColumns.DocDate || src == AiPurchaseColumns.TaxPeriod))
                 return true;
-            return CurrencyChecked && MixedCurrency && src == AiPurchaseColumns.Currency;
+            return src == AiPurchaseColumns.Currency && (CurrencyCellsWrong || (CurrencyChecked && MixedCurrency));
         }
 
         public AiPurchaseLine FindLine(int sourceRow)

@@ -66,6 +66,26 @@ the first with each new file. The page keeps nothing between visits: leaving it,
 signing in or reloading starts it empty (the uploaded copy is deleted). The web
 edition only — see [`docs/PROJECT_LOG.md`](docs/PROJECT_LOG.md).
 
+**Разходи — „Вид Доставчик“ too, and documents in another currency in euro**
+(since 2026-12-15). The same switch, choices, code boxes and ⓘ in place
+of «Количествени сметки»; here the quantities are in col S, the currency in col T
+and the amount in it is Σ col Y. This export has no euro amounts: V / X / Y and the
+VAT credit's AB–AF are in the currency of col T, and until then a dollar invoice was
+written as that many euro. Now every amount of such a document is divided by the „за
+1 евро“ rate of the document date from „Валутни курсове“, **whatever „Вид Доставчик“
+says** — the switch and its choice decide only what goes beside it: PV + the
+quantities + Σ Y, or PN + Σ Y, or (off) PN and nothing. Leva posted from 2026 go by
+the fixed 1,95583; posted before, when the books were in leva, they stay as in the
+file, and a third currency posted then is a problem. The accounts and the diary's
+amounts are fitted by at most a cent each, so that the statement balances and the
+diary equals it. The grid shows the amounts in euro with Валута / Курс към / Курс за
+1 € / Във валута beside them, and «Курс към дата…» as on Приходи. «Провери» finds two
+currencies in a document, an unknown code, no document date, no rate for the day, and
+a diary document whose AB–AF do not add up to Y; the editor always has [T] Валута.
+Unlike the foreign lane, the switch and the choice do not re-lock a finished check
+(it is the same under each). The cash statement is in euro only. A file without such
+documents gives the same file as before.
+
 **Разходи refuses the foreign export** (since 2026-12-07). The foreign export
 (sheet „Експорт Чуждестранни“) has two more columns than the ordinary one (J ЕИК /
 K VAT, AI „Обща сума евро“), so each lane, reading by its own positions, would take
@@ -180,7 +200,8 @@ not run it runs it, and marks the day done only when it succeeds (the setting
 `rates_daily_done`) — the checks after that read one cached setting and stop.
 At 05:00 today's table is not out yet (the ECB publishes in the afternoon), so
 the morning update brings the rates up to yesterday. The AI Accounting sales
-lane's „Вид Клиент“ (above) takes its rates from here. Code:
+lane's „Вид Клиент“ and the documents in another currency on „Разходи“ (above)
+take their rates from here. Code:
 `server/Web/Rates/`, `client/src/pages/Rates.tsx`,
 `client/src/pages/admin/RatesTab.tsx`.
 
@@ -356,6 +377,7 @@ self-updater.
   (`-Mount` adds the standalone app's sample folder):
   `.\tools\ui-check\run.ps1 diary-compare.mjs -Mount "<sample folder>:/diary"` (signed in; it checks that a visitor is sent to sign in);
   the foreign lane's „Вид Доставчик“ (choices, codes, the ⓘ): `.\tools\ui-check\run.ps1 foreign-currency.mjs`;
+  the same on „Разходи“, with its documents in another currency (the rates, «Курс към дата…», the editor): `.\tools\ui-check\run.ps1 purchases-currency.mjs`;
   the sales lane's „Вид Клиент“ (the three sections, the switch, both choices and their codes, the columns, «Курс към дата…», the file — `-Mount` the
   folder with the file in pounds, never copied into the project): `.\tools\ui-check\run.ps1 sales-currency.mjs -Mount "<folder>:/gbp"`;
   Greek letters in a № (the line, the blue cells, the editors, the dark theme): `.\tools\ui-check\run.ps1 greek-numbers.mjs`;

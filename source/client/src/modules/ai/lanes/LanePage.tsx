@@ -120,7 +120,7 @@ function Launcher(props: {
   const dragDepth = useRef(0);
   const [split, setSplit] = useState<{ ok: FileOut; issues: FileOut } | null>(null);
   const [positions, setPositions] = useState<PositionsData | null>(null);
-  // „Приходи" — „Вид Клиент": the rows picked in the grid, and «Курс към дата…»
+  // „Приходи" with „Вид Клиент", „Разходи": the rows picked in the grid, and «Курс към дата…»
   const [selIds, setSelIds] = useState<number[]>([]);
   const [rateDialog, setRateDialog] = useState(false);
 
@@ -159,19 +159,20 @@ function Launcher(props: {
   const setQuantities = (v: boolean) => run(async () => setState(await api.options({ quantities: v })));
   const setAccDate = (v: boolean) => run(async () => setState(await api.options({ accDate: v })));
 
-  // „Чуждестранни разходи": the two choices under „Вид Доставчик" and the
+  // The two purchases lanes: the two choices under „Вид Доставчик" and the
   // payable's code of each — „Доставчик - количество" (PV) and „Доставчик
-  // неколичествен - валута" (PN). 2026-11-16 as «Количество» / «Валутни
-  // операции» under «Количествени сметки» (only the second had a code);
-  // renamed, and the first given its code, 2026-12-03. The server puts the
-  // first choice back with every new file.
+  // неколичествен - валута" (PN). On „Чуждестранни разходи" 2026-11-16 as
+  // «Количество» / «Валутни операции» under «Количествени сметки» (only the
+  // second had a code); renamed, and the first given its code, 2026-12-03; on
+  // „Разходи" since 2026-12-15. The server puts the first choice back with
+  // every new file.
   const foreign = cfg.kind === 'foreign';
   const sales = cfg.kind === 'sales';
   // „Приходи" (2026-12-06 as „Клиент във валута" under «Количествени сметки»;
   // since 2026-12-07 „Вид Клиент" with two choices, the accountant's
   // „Настройки клиенти"): `marker` is the receivable's code under „Клиент -
   // количество" (AV), `nqMarker` under „Клиент неколичествен - валута" (AN).
-  const serverMarker = state?.marker ?? (foreign ? 'PN' : 'AV');
+  const serverMarker = state?.marker ?? (sales ? 'AV' : 'PN');
   const serverQtyMarker = state?.quantityMarker ?? 'PV';
   const serverNqMarker = state?.nonQuantityMarker ?? 'AN';
   const [marker, setMarker] = useState(serverMarker);
@@ -182,8 +183,8 @@ function Launcher(props: {
   useEffect(() => setNqMarker(serverNqMarker), [serverNqMarker]);
   const setCurrency = (v: boolean) => run(async () => setState(await api.options({ currency: v })));
   const setNonQuantity = (v: boolean) => run(async () => setState(await api.options({ nonQuantity: v })));
-  // The code boxes as shown, for the lane that has them.
-  const codes: LaneCodes = foreign ? { marker, quantityMarker: qtyMarker } : sales ? { marker, nonQuantityMarker: nqMarker } : {};
+  // The lane's code boxes as shown.
+  const codes: LaneCodes = sales ? { marker, nonQuantityMarker: nqMarker } : { marker, quantityMarker: qtyMarker };
   // Kept on the server for the tab. Not through run(): leaving the box by
   // clicking a button must not swallow that click. Конвертирай sends the boxes'
   // values as well, so the file always carries what is shown.
@@ -254,12 +255,12 @@ function Launcher(props: {
   // «Количествени сметки» / „Вид Доставчик", and until the server answers its start: off on the sales lane
   // (2026-12-07, the owner: "in the sales this check has to be off by default"), on on the purchases lanes
   const quantitiesOn = state?.quantities ?? !sales;
-  // the main switch: „Вид Доставчик" (with the codes' ⓘ) on the foreign lane; on the sales lane
+  // the main switch: „Вид Доставчик" (with the codes' ⓘ) on the purchases lanes; on the sales lane
   // «Количествени сметки» is the revenue accounts' switch alone since 2026-12-07 (section 2)
   const mainBox = (
     <label className="check">
       <input type="checkbox" checked={quantitiesOn} onChange={(e) => void setQuantities(e.target.checked)} />
-      {foreign ? 'Вид Доставчик' : 'Количествени сметки'}
+      {sales ? 'Количествени сметки' : 'Вид Доставчик'}
     </label>
   );
   const accDateBox = (
@@ -282,8 +283,6 @@ function Launcher(props: {
       greekTitle(row, col) ?? (col.key === 'rday' || col.key === 'rate' ? (row.x?.rateNote as string | undefined) : undefined),
     [],
   );
-  // „Вид Клиент" on (on its own since 2026-12-07): «Курс към дата…» applies
-  const salesCurrencyOn = sales && !!state?.currency;
 
   return (
     <div
@@ -342,36 +341,36 @@ function Launcher(props: {
             {/* the sales lane's options are the three numbered sections below (2026-12-07) */}
             {!sales && (
               <div className="ail-opts">
-                {foreign ? (
-                  <>
-                    <div className="ail-optrow">
-                      {mainBox}
-                      {/* the codes the payables get now: the picked choice's box on a document not in EUR and PN on a
-                          EUR one (2026-12-06), or PN with the switch off */}
-                      <AccountCodesInfo current={!quantitiesOn ? ['PN'] : [state?.currency ? marker : qtyMarker, 'PN']} />
-                    </div>
-                    <div className="ail-hint">
-                      (изключено = количествата и сумите във валута остават празни, а Кт сметката е с код PN; включено — кодът на избора
-                      се записва само при документ във валута, различна от евро, заедно със сумата във валута, а документ в евро е с код PN)
-                    </div>
-                    <QuantityMode
-                      enabled={quantitiesOn}
-                      currency={!!state?.currency}
-                      qtyMarker={qtyMarker}
-                      marker={marker}
-                      onCurrency={(v) => void setCurrency(v)}
-                      onQtyMarker={setQtyMarker}
-                      onMarker={setMarker}
-                      onCommit={commitMarkers}
-                    />
-                  </>
-                ) : (
-                  <>
-                    {mainBox}
-                    <div className="ail-hint">(изключено = количествата на сметките остават празни)</div>
-                  </>
+                {/* above the long „Вид Доставчик" on „Разходи": under it the box would be out of sight (2026-12-15) */}
+                {!foreign && accDateBox}
+                <div className="ail-optrow">
+                  {mainBox}
+                  {/* the codes the payables get now: the picked choice's box on a document not in EUR and PN on a
+                      EUR one (2026-12-06), or PN with the switch off */}
+                  <AccountCodesInfo current={!quantitiesOn ? ['PN'] : [state?.currency ? marker : qtyMarker, 'PN']} />
+                </div>
+                <div className="ail-hint">
+                  (изключено = количествата и сумите във валута остават празни, а Кт сметката е с код PN; включено — кодът на избора
+                  се записва само при документ във валута, различна от евро, заедно със сумата във валута, а документ в евро е с код PN)
+                </div>
+                <QuantityMode
+                  foreign={foreign}
+                  enabled={quantitiesOn}
+                  currency={!!state?.currency}
+                  qtyMarker={qtyMarker}
+                  marker={marker}
+                  onCurrency={(v) => void setCurrency(v)}
+                  onQtyMarker={setQtyMarker}
+                  onMarker={setMarker}
+                  onCommit={commitMarkers}
+                />
+                {/* the ordinary export has no total in euro: the lane works it out, whatever the switch says (2026-12-15) */}
+                {!foreign && (
+                  <div className="ail-hint">
+                    Документ във валута се записва в евро по курса на БНБ към датата му — и при изключен „Вид Доставчик“.
+                  </div>
                 )}
-                {accDateBox}
+                {foreign && accDateBox}
               </div>
             )}
           </section>
@@ -514,7 +513,7 @@ function Launcher(props: {
                   {gv.narrowed ? `${gv.viewRows.length} от ${docs.length}` : docs.length} · двоен клик = позиции на документа
                 </span>
               )}
-              {salesCurrencyOn && state?.rateDates && (
+              {state?.rateDates && (
                 <button
                   className="btn sm ail-ratebtn"
                   onClick={() => setRateDialog(true)}
@@ -714,22 +713,24 @@ function ClientKind(props: {
   );
 }
 
-// „Чуждестранни разходи": „Вид Доставчик" (2026-11-16 as «Количествени
-// сметки»; renamed 2026-12-03 by the accountants) — what the quantity slots
-// carry, and which code („Дефиниране на подсметка", the ⓘ) the payable (Кт)
-// gets:
+// „Чуждестранни разходи" and, since 2026-12-15, „Разходи": „Вид Доставчик"
+// (2026-11-16 as «Количествени сметки»; renamed 2026-12-03 by the accountants) —
+// what the quantity slots carry, and which code („Дефиниране на подсметка", the
+// ⓘ) the payable (Кт) gets:
 //   „Доставчик - количество (PV)" (formerly «Количество», the default): the
-//     article quantities (col T) on the expense accounts, as on every lane;
-//     since 2026-12-06 a document in a currency other than EUR also gets its
-//     amount in that currency (Σ col Z) on the payable, under its code — a EUR
-//     document keeps PN and no amount (Счетоводство Плюс takes another code
-//     only with a currency);
+//     article quantities on the expense accounts, as on every lane; since
+//     2026-12-06 a document in a currency other than EUR also gets its amount
+//     in that currency on the payable, under its code — a EUR document keeps PN
+//     and no amount (Счетоводство Плюс takes another code only with a currency);
 //   „Доставчик неколичествен - валута (PN)" (formerly «Валутни операции»): for
-//     a document in a currency other than EUR its amount in that currency
-//     (Σ col Z) on the payable, under its code; no quantities. The rate is
-//     Счетоводство Плюс's. Only the user switches it on, file by file.
+//     a document in a currency other than EUR its amount in that currency on the
+//     payable, under its code; no quantities. The rate is Счетоводство Плюс's.
+//     Only the user switches it on, file by file.
+// The two exports have the same things in other columns: the quantity in T and
+// the amount in Z on the foreign one, in S and Y on the ordinary one.
 // The box of the picked choice is shown; hovering it says what the code means.
 function QuantityMode(props: {
+  foreign: boolean;
   enabled: boolean;
   currency: boolean;
   qtyMarker: string;
@@ -740,6 +741,7 @@ function QuantityMode(props: {
   onCommit: () => void;
 }) {
   const { enabled, currency } = props;
+  const col = props.foreign ? { qty: 'T', currency: 'U', amount: 'Z' } : { qty: 'S', currency: 'T', amount: 'Y' };
   return (
     <div className={`ail-qmode${enabled && currency ? ' cur' : ''}`} role="radiogroup" aria-label="Вид Доставчик">
       <label className={`check${enabled ? '' : ' disabled'}`}>
@@ -747,7 +749,7 @@ function QuantityMode(props: {
         Доставчик - количество (PV)
       </label>
       <div className="ail-hint">
-        {'гледа колоната с количество на артикулите (кол. T) — количествата към разходните сметки; документ във валута, различна от евро — и сумата във валута (Σ кол. Z) към Кт сметката с този код, документ в евро — код PN без сума'}
+        {`гледа колоната с количество на артикулите (кол. ${col.qty}) — количествата към разходните сметки; документ във валута, различна от евро — и сумата във валута (Σ\u00a0кол.\u00a0${col.amount}) към Кт сметката с този код, документ в евро — код PN без сума`}
       </div>
       {enabled && !currency && (
         <label className="ail-marker">
@@ -761,7 +763,7 @@ function QuantityMode(props: {
         Доставчик неколичествен - валута (PN)
       </label>
       <div className="ail-hint">
-        {'гледа колоната с оригиналната валута: документ във валута, различна от евро — сумата във валута (Σ кол. Z) към Кт сметката; курсът се изчислява в Счетоводство Плюс'}
+        {`гледа колоната с оригиналната валута (кол. ${col.currency}): документ във валута, различна от евро — сумата във валута (Σ\u00a0кол.\u00a0${col.amount}) към Кт сметката, без количества; курсът се изчислява в Счетоводство Плюс`}
       </div>
       {enabled && currency && (
         <label className="ail-marker">
