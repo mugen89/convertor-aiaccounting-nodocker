@@ -59,10 +59,7 @@ public static class ImportDiagnostics
         var list = imports.Where(i => !i.Failed).ToList();
         var messages = new List<CrossFileMessage>();
 
-        var companies = list
-            .Where(i => !string.IsNullOrWhiteSpace(i.CompanyName))
-            .GroupBy(i => CompanyKey(i.CompanyName))
-            .ToList();
+        var companies = ByCompany(list.Where(i => !string.IsNullOrWhiteSpace(i.CompanyName)));
         if (companies.Count > 1)
         {
             var details = string.Join("; ", companies.Select(g =>
@@ -101,6 +98,35 @@ public static class ImportDiagnostics
         }
         return messages;
     }
+
+    /// <summary>
+    /// The files that name their company, one group per company: the same name, or – web edition (2026-12-16) – the same ЕИК.
+    /// Microinvest's workbook and NAP's report have both, and two programs may spell one company's name differently.
+    /// </summary>
+    private static List<List<ImportResult>> ByCompany(IEnumerable<ImportResult> named)
+    {
+        var companies = new List<List<ImportResult>>();
+        foreach (var import in named)
+        {
+            var same = companies.Where(c => c.Any(other => SameCompany(other, import))).ToList();
+            if (same.Count == 0)
+            {
+                companies.Add([import]);
+                continue;
+            }
+            same[0].Add(import);
+            foreach (var joined in same.Skip(1)) // this file has the name of one group and the ЕИК of another
+            {
+                same[0].AddRange(joined);
+                companies.Remove(joined);
+            }
+        }
+        return companies;
+    }
+
+    private static bool SameCompany(ImportResult x, ImportResult y) =>
+        CompanyKey(x.CompanyName) == CompanyKey(y.CompanyName)
+        || (CompanyIdKey(x.CompanyId) is { Length: > 0 } id && id == CompanyIdKey(y.CompanyId));
 
     private static readonly HashSet<string> LegalForms = new(
         new[] { "ЕООД", "ООД", "ЕАД", "АД", "ЕТ", "СД", "КД", "КДА", "ДЗЗД", "EOOD", "OOD", "EAD", "AD", "ET", "LTD", "LLC", "GMBH" }

@@ -214,7 +214,7 @@ namespace SchetiSalesConvertor.Web.Diaries
                       status = napOk.Count > 0 ? $"{Files(napOk)} · {Fmt.Count(napOk.Sum(f => f.Result.Records.Count))} реда" : "Плъзнете файла в поле 1 вляво или натиснете „+ Добави…“.",
                       done = napOk.Count > 0 },
                 new { title = "Добавете дневника от счетоводството",
-                      status = accOk.Count > 0 ? $"{Files(accOk)} · {Fmt.Count(accOk.Sum(f => f.Result.Records.Count))} реда" : "Месечни Excel файлове, натрупаният дневник (CSV) или файловете ПОКУПКИ.TXT за НАП – може да плъзнете и цяла папка в поле 2.",
+                      status = accOk.Count > 0 ? $"{Files(accOk)} · {Fmt.Count(accOk.Sum(f => f.Result.Records.Count))} реда" : "Месечните Excel файлове от Счетоводство+ или Microinvest, натрупаният дневник (CSV) или файловете ПОКУПКИ.TXT за НАП – може да плъзнете и цяла папка в поле 2.",
                       done = accOk.Count > 0 },
                 new { title = "Проверете периода",
                       status = $"{s.From} – {s.To} ({(months == 1 ? "1 месец" : $"{months} месеца")}) – променете го в поле 3, ако е нужно.",

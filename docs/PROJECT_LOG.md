@@ -10,6 +10,44 @@ is still open. Newest entries first. Setup and moving the projects:
 
 ---
 
+## 2026-12-16 — „Сравнение на дневници“: the VAT workbook of Microinvest Делта Pro
+
+Another accounting-side format was asked for: the month's VAT workbook that Microinvest Делта Pro writes. Its purchase
+diary is not on the first sheet.
+
+- **The file:** one Excel workbook (BIFF8 `.xls`) with the VAT papers of a month: the VAT return, the purchase diary
+  (the second sheet), the sales diary, the VIES declaration. Layout and rules: `DIARY_COMPARE.md`.
+- **It was not refused before, it was read wrongly:** the Счетоводство+ reader takes every sheet with a row of column
+  numbers, so the sales came in as purchases, the title became the company's name, the period came from the documents'
+  dates and „Ф-ра“ was unknown. **A comparison made with such a file before this change should be repeated.**
+- **New reader** `Domain/DiaryCompare/Parsing/MicroinvestDiaryParser.cs`, an accounting-side format:
+  - the purchase diary is found by its title, whatever the sheet's place or name; the sales diary and VIES are not
+    compared, and the import log says so; a workbook with sales only is refused;
+  - company, ИН and month from the titles: every document belongs to the „Данъчен период“, also one dated months before;
+  - Делта Pro's short type names written as in НАП's report („Ф-ра“ → „01 - Фактура“); an unknown one stays, with a
+    warning;
+  - **the control sums come from the VAT return in the same workbook** (кл. 30 – 43), because „Общо:“ is all zeros in
+    the program's file. In the real file seen they are equal to the cent.
+- **Changed beside it** (nothing else reads differently): `SchetiSheetParser` — four helpers opened to the assembly and
+  an optional parameter for the type's text; `ImportDiagnostics` — files with the same ЕИК are one company even when the
+  name is spelled differently; `DiaryImporter` (registration); the „not a diary“ message, the legend's first line, the
+  start screen's step 2, field 2's tooltip, the help (a section, the FAQ), the public guide, the card on the home page.
+- **Verified:**
+  - old against new version over 179 sample files: 371 answers the same, 9 different — the Microinvest files only;
+  - **this package's build** (`docker build ./source`, the same as `app/`): `diary-flows` **102/102** (84 unchanged, 18
+    new, on invented files and a real one), `site-flows` 30/30, `ai-flows` 247/247; `compare-ai` 118,
+    `compare-purchases` 8, `-sales`, `-protocols`, `-foreign`, `-aiprot-micro`, all byte-identical (the converters do not
+    use this code); in the browser `diary-compare.mjs` **61/61** (7 new), `site.mjs` 40, `hub.mjs` 53.
+- **Open:**
+  - only „Ф-ра“ was seen in a real file; the other short names are from Делта Pro's own list of document types. A month
+    with credit notes, customs documents or protocols would confirm them;
+  - no НАП report of that company was at hand: the comparison itself was seen on an invented pair only.
+
+**In this package** since 2026-12-16 (`main`). Nothing to set up on a server: no new URL, no database change, no C# newer
+than 12. It runs on the office installation since the same day.
+
+---
+
 ## 2026-12-15 — Разходи: „Вид Доставчик“ as on „Чуждестранни разходи“; documents in another currency booked in euro (OUTPUT CHANGE for such documents)
 
 The quantities and the currencies of „Чуждестранни разходи“ were asked for on the ordinary purchases lane too

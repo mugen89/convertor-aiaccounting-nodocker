@@ -27,7 +27,7 @@ Accounting name.
 | Конвертор за импорт разходи | `/purchases` | needed | разходи (BMScety) |
 | Протоколи за самоначисляване на ДДС | `/protocols` | needed | протоколи (BMScety, V2/V3) |
 | Чуждестранни Документи | `/foreign` | needed | разходи + протоколи from one import |
-| Сравнение на дневници НАП ⇄ Счетоводство+ | `/diary-compare` | needed — **paid like the converters** since 2026-11-18 (activation or trial; free for any account 11-17 → 11-18, open to visitors before) | Excel reports: the НАП purchase diary vs the Счетоводство+ export — [`docs/DIARY_COMPARE.md`](docs/DIARY_COMPARE.md) |
+| Сравнение на дневници НАП ⇄ Счетоводство+ | `/diary-compare` | needed — **paid like the converters** since 2026-11-18 (activation or trial; free for any account 11-17 → 11-18, open to visitors before) | Excel reports: what the suppliers declared to НАП vs the purchase diary from Счетоводство+, Microinvest Делта Pro or `ПОКУПКИ.TXT` — [`docs/DIARY_COMPARE.md`](docs/DIARY_COMPARE.md) |
 
 **The public site.** Nobody has to sign in to see the site: the home page (the
 hub), the AI Accounting converters and the pages Ръководства (`/guides`),
@@ -350,7 +350,8 @@ began as the standalone .NET 9 app's, copied unchanged; since 2026-11-17 it is
 developed here only: the НАП side is NAP's „Справка за обявени продажби от
 регистрирани по ЗДДС лица към ЗЛ“ (.xlsx), the accounting side the Счетоводство+
 diary (monthly Excel or the accumulated pipe CSV, which was taken for NAP's before) and,
-since 2026-11-30, NAP's own ПОКУПКИ.TXT from any program (months kept elsewhere).
+since 2026-11-30, NAP's own ПОКУПКИ.TXT from any program (months kept elsewhere) and, since
+2026-12-16, the VAT workbook of Microinvest Делта Pro (its purchase diary is the second sheet).
 `tools/DiaryCompareVerify` is retired ([`docs/DIARY_COMPARE.md`](docs/DIARY_COMPARE.md)):
 
 ```powershell

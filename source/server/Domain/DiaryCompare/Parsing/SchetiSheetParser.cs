@@ -29,7 +29,8 @@ namespace DiaryCompare.Core.Parsing;
 /// </summary>
 public sealed class SchetiSheetParser : IDiaryParser
 {
-    private enum F { LineNo, Branch, DocType, DocNo, Date, CpId, CpName, Description, C8a, C9, C10, C11, C12, C13, C14, C15 }
+    // internal since 2026-12-16: MicroinvestDiaryParser reads the same official columns (1 … 15) with these methods
+    internal enum F { LineNo, Branch, DocType, DocNo, Date, CpId, CpName, Description, C8a, C9, C10, C11, C12, C13, C14, C15 }
 
     // Column-number captions in the order of F.
     private static readonly string[] ColumnCaptions =
@@ -189,8 +190,9 @@ public sealed class SchetiSheetParser : IDiaryParser
 
     }
 
-    private static bool TryParseRow(SheetGrid sh, int r, Dictionary<F, int> map, DiarySide side, ImportResult res,
-        YearMonth? period, bool periodIsRange, out DiaryRecord record, out string error)
+    /// <param name="docTypeText">How the format writes the document type, when not in full („Ф-ра“ → „01 - Фактура“).</param>
+    internal static bool TryParseRow(SheetGrid sh, int r, Dictionary<F, int> map, DiarySide side, ImportResult res,
+        YearMonth? period, bool periodIsRange, out DiaryRecord record, out string error, Func<string, string>? docTypeText = null)
     {
         record = null!;
         object? V(F f) => map.TryGetValue(f, out var c) ? sh.Get(r, c) : null;
@@ -238,7 +240,7 @@ public sealed class SchetiSheetParser : IDiaryParser
             PeriodSource = period is not null ? PeriodSource.FileHeader : PeriodSource.DocumentDate,
             LineNo = lineNo,
             Branch = T(F.Branch),
-            DocTypeText = docType,
+            DocTypeText = docTypeText?.Invoke(docType) ?? docType,
             DocNo = docNo,
             DocDate = date,
             CounterpartyId = T(F.CpId),
@@ -252,7 +254,7 @@ public sealed class SchetiSheetParser : IDiaryParser
         return true;
     }
 
-    private static void CheckTotals(SheetGrid sh, int r, Dictionary<F, int> map, List<DiaryRecord> block, ImportResult res, string blockName)
+    internal static void CheckTotals(SheetGrid sh, int r, Dictionary<F, int> map, List<DiaryRecord> block, ImportResult res, string blockName)
     {
         int rowNo = r + 1;
         var expected = new decimal[AmountCols.Count];
@@ -286,7 +288,7 @@ public sealed class SchetiSheetParser : IDiaryParser
         return map;
     }
 
-    private static bool TryMapColumnNumbers(SheetGrid sh, int r, out Dictionary<F, int> map)
+    internal static bool TryMapColumnNumbers(SheetGrid sh, int r, out Dictionary<F, int> map)
     {
         map = [];
         if (r < 0 || r >= sh.RowCount) return false;
@@ -311,7 +313,7 @@ public sealed class SchetiSheetParser : IDiaryParser
         return ValueParsers.TryParsePeriodLabel(text, out from, out to);
     }
 
-    private static bool IsTotalsRow(SheetGrid sh, int r, Dictionary<F, int> map)
+    internal static bool IsTotalsRow(SheetGrid sh, int r, Dictionary<F, int> map)
     {
         if (map.TryGetValue(F.LineNo, out var c) && ValueParsers.TryInt(sh.Get(r, c), out var n) && n > 0) return false;
         int limit = Math.Min(sh.ColumnCount, 8);

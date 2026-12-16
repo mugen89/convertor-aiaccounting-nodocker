@@ -12,7 +12,9 @@ under the two columns (since 2026-11-16; before, the left column).
 It compares **NAP's „Справка за обявени продажби от регистрирани по ЗДДС лица
 към ЗЛ“** (.xlsx / .xls — what the suppliers declared in their sales diaries as
 sales to the company) with the **дневник покупки from Счетоводство+** (the monthly
-XLS / XLSX exports or the accumulated pipe-delimited CSV), document by document
+XLS / XLSX exports or the accumulated pipe-delimited CSV), from **Microinvest Делта
+Pro** (its VAT workbook, since 2026-12-16) or from any other program (`ПОКУПКИ.TXT`,
+since 2026-11-30), document by document
 and column by column; explains every difference in plain Bulgarian (what to
 change in the books / what to clarify with the supplier); checks the records and
 the files themselves; and writes four kinds of Excel reports. It produces **no
@@ -33,6 +35,7 @@ the report; its rules are followed below.
 | Счетоводство+ (field 2) | the accumulated diary, pipe CSV (`ФИРМА|` / `Дневник Покупки|` / `Год.|Месец|№|…|8a|9…15|`) | `Parsing/SchetiPipeCsvParser.cs` (was `NapPipeCsvParser`, now `TypicalSide = Accounting`) |
 | Счетоводство+ (field 2) | the monthly „ДНЕВНИК ПОКУПКИ“ Excel exports | `Parsing/SchetiSheetParser.cs` (unchanged) |
 | any accounting program (field 2, since 2026-11-30) | NAP's own file of the purchase diary, **ПОКУПКИ.TXT** (POKUPKI.TXT): fixed width, 274 characters a line, Windows-1251 — see the section below | `Parsing/NapPurchasesTxtParser.cs` (new) |
+| Microinvest Делта Pro (field 2, since 2026-12-16) | the month's VAT workbook (.xls): the VAT return, the purchase diary, the sales diary and the VIES declaration, a sheet each — see the section below | `Parsing/MicroinvestDiaryParser.cs` (new) |
 
 A declaration carries a base and a VAT amount only (`DiaryRecord.Declared`):
 
@@ -145,6 +148,49 @@ pairs, 1 in another period): 8 invoices of 3 suppliers booked under another ИН
 
 On the office installation since 2026-11-30; in this package since 2026-12-04.
 
+## The VAT workbook of Microinvest Делта Pro (since 2026-12-16)
+
+**Why:** the purchase diary of a company kept in Microinvest is to be checked against NAP's report too, and the
+program writes it inside a workbook, not on its first sheet. Делта Pro puts the VAT papers of a month into one Excel
+file (BIFF8 `.xls`), a sheet each:
+
+| Sheet | Holds | Used for |
+|---|---|---|
+| `VATDeclaration` (the first) | „Справка-декларация …“: each value, then the number of its cell on the same row | the control sums (below) |
+| `PurchaseDiaryReport` | „Дневник на покупките на ФИРМА“, „ИН по ЗДДС BG…“, „Данъчен период 10.2026“; the captions; the row of column numbers 1 … 15; the documents; „Общо:“; the signatures | **the records** |
+| `SaleDiaryReport` | „Дневник на продажбите на ФИРМА“, the same build | not compared |
+| `VIESReport` | the VIES declaration | not compared |
+
+* **A sheet is found by its title** (in its first 10 rows), not by its place or name — a file reordered, renamed or
+  saved again in Excel, or the diary's sheet alone (also as CSV), reads the same. Several purchase diaries in one
+  workbook are all read. The import log says which sheet was read and which were not.
+* **The rows** go through the Счетоводство+ row reader (`SchetiSheetParser.TryParseRow`, opened to the assembly for
+  this): the columns are found by the row of numbers. No such row → the file is refused.
+* **Company, ИН and month come from the titles.** Every document belongs to the „Данъчен период“, also when its date is
+  months earlier. An unreadable month → a warning, and the documents' dates are used.
+* **The document types** are Делта Pro's short names, written as NAP's report writes them („Ф-ра“ → „01 - Фактура“).
+  The list is the program's own „Тип документ“; only „Ф-ра“ has been seen in a real diary:
+
+  | In the file | Read as | | In the file | Read as |
+  |---|---|---|---|---|
+  | Ф-ра | 01 | | Ф-ра(КО) / ДИ(КО) / КИ(КО) | 11 / 12 / 13 |
+  | ДИ | 02 | | Прот(КО) / Прот(КОдк) | 91 / 92 |
+  | КИ | 03 | | ПротИДнрл / ПротИДрл | 93 / 94 |
+  | МД | 07 | | ПХрС | 95 |
+  | Прот, ПЗДДС | 09 | | КИ126б / Прот126б | their full names |
+
+  Any other name stays as it is in the file, with a warning that names it.
+* **„Общо:“ is all zeros in the program's file** (typed zeros, not formulas), so it proves nothing. The **VAT return in
+  the same workbook** is the control instead: кл. 30 / 31 / 41 / 32 / 42 / 43 against the sums of кол. 9 / 10 / 11 /
+  12 / 13 / 14 read for its month → „Контролни суми: съвпадат със справката-декларация …“ or a warning with each column
+  that differs. „Общо:“ is checked too when it is not zero. With neither, the log says that nothing confirms the rows.
+* **Refused:** a workbook with the sales diary only („… има само дневник за продажбите …“).
+* **One company by its ИН** (`ImportDiagnostics.SameCompany`): files with the same ЕИК are one company even when the
+  name is spelled differently. Names alone are compared as before.
+* **Before this** such a file was not refused: the Счетоводство+ reader took **every** sheet with a row of numbers — the
+  sales were read as purchases, the title became the company's name, the period came from the documents' dates and
+  „Ф-ра“ was unknown. A comparison made that way should be repeated.
+
 ## Origin — the standalone app; the web engine is on its own since 2026-11-17
 
 The tool started as the user's standalone .NET 9 app „Сравнение на дневници" v1.0.0. Its engine —
@@ -243,6 +289,14 @@ purple / magenta / indigo in this app.
 
 ## Verification
 
+**2026-12-16 (the Microinvest workbook):** `tools/diary-flows.mjs` **102/102** — the 84 before it unchanged, 18 new: the
+workbook put into the НАП list (the move is offered), its rows in the title's month, the control sums, the types, an
+unknown type reported, one company with the НАП report; the comparison of an invented pair, with and without „Не се
+очакват“; the report's legend; the file edited in Excel (sheets renamed and reordered, a second page, a deleted row —
+found by the VAT return and by the numbering); the sales-only workbook refused; a real export.
+`ui-check/diary-compare.mjs` **61/61** (7 new). **Old against new version:** 179 sample files in 22 folders, each alone
+on both sides and the folders together — 371 answers the same, 9 different, all of them Microinvest files.
+
 **2026-11-30 (ПОКУПКИ.TXT):** `tools/diary-flows.mjs` **84/84** (the 68 before it unchanged — client A's pair
 still 56 / 260 / 54 / 4 / 120 / 29, client B 116 / 41 / 38 — and 16 for the new set: the report 1311, a TXT put
 into the НАП list offered to move, the two TXT and the CSV together 4009 rows in month order, the company by ИН,
@@ -281,6 +335,9 @@ into this repository.
 
 ## Open
 
+* **Microinvest (2026-12-16):** the real workbook seen has invoices only („Ф-ра“). A month with credit notes, customs
+  documents or protocols would confirm the other short names. No НАП report of that company was at hand, so a comparison
+  of a real pair has not been seen yet, only of the invented one.
 * **ПОКУПКИ.TXT (2026-11-30):** client C's files for 01 and 02.2026 are still to come — they join the set as
   they are; the counts in `diary-flows.mjs` are pinned to the three files by name. Only the 274-character
   record has been seen (the format as filed in 2026); older ones without the 163а code (272) read too. A

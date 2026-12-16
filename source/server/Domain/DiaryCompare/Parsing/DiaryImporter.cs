@@ -44,6 +44,7 @@ public static class DiaryImporter
         new SchetiPipeCsvParser(),
         new SchetiSheetParser(),
         new NapPurchasesTxtParser(), // web edition (2026-11-30): ПОКУПКИ.TXT, e.g. from the client's former program
+        new MicroinvestDiaryParser(), // web edition (2026-12-16): the VAT workbook of Microinvest Делта Pro
     ];
 
     public static ImportResult Import(string path, DiarySide side)
