@@ -22,7 +22,7 @@ import file**. Sales diaries are detected and refused (as in the original).
 purchase diary filed with НАП“. The real NAP file is the report (.xlsx),
 the CSV is the accumulated Счетоводство+ export (the sample files given for the
 standalone app had mixed them up). The original VBA tool
-(`D:\01_Organized\App Diary Compare\VBA CODE`, `obj_Raw_Nap_Sales_Diary`) had read
+(its `obj_Raw_Nap_Sales_Diary`) had read
 the report; its rules are followed below.
 
 ## The inputs and the rules for a declaration (since 2026-11-17)
@@ -147,8 +147,7 @@ On the office installation since 2026-11-30; in this package since 2026-12-04.
 
 ## Origin — the standalone app; the web engine is on its own since 2026-11-17
 
-The tool started as the user's standalone .NET 9 app „Сравнение на дневници" v1.0.0
-(`D:\01_Organized\App Diary Compare\DiaryCompare`). Its engine —
+The tool started as the user's standalone .NET 9 app „Сравнение на дневници" v1.0.0. Its engine —
 `src/DiaryCompare.Core`, 28 files: parsers, the 7-stage matching, the differences,
 the correction texts, the record checks, the ClosedXML report writers — was copied
 unchanged into `server/Domain/DiaryCompare/` (namespaces `DiaryCompare.Core.*`) and
@@ -270,16 +269,15 @@ byte-identical with the original engine, the 28 reports identical; `diary-flows.
 
 ```powershell
 node tools/diary-flows.mjs http://localhost:8108 [reports-folder] [data-root] [second-pair-folder] [takeover-folder]
-.\tools\ui-check\run.ps1 diary-compare.mjs -Mount "D:\01_Organized\App Diary Compare:/diary","<takeover folder>:/takeover"
+.\tools\ui-check\run.ps1 diary-compare.mjs -Mount "<sample folder>:/diary","<takeover folder>:/takeover"
 ```
 
 `diary-flows.mjs` signs in on its own throwaway accounts — run it **without** `auth-preload.mjs` (with it, the
 „visitor“ is signed in and its two checks fail).
 
-The checks read the standalone app's sample folder (`D:\01_Organized\App Diary
-Compare`, the real pair in „Scheti Full File“) and, when it is there, the client B
-pair in `D:\Work In Progress\00 For Upgrade\001 Проверка Дневници\New folder` and the
-takeover set (client C) — those files are real client data and are not copied into this repository.
+The checks read the standalone app's sample folder (the real pair in „Scheti Full File“) and, when they are
+there, the client B pair and the takeover set (client C) — those files are real client data and are not copied
+into this repository.
 
 ## Open
 

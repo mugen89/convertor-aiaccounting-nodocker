@@ -354,7 +354,7 @@ self-updater.
   `.\tools\ui-check\run.ps1 site.mjs -NoAuth`, its admin side:
   `.\tools\ui-check\run.ps1 site-admin.mjs -Role admin`; the diary comparison
   (`-Mount` adds the standalone app's sample folder):
-  `.\tools\ui-check\run.ps1 diary-compare.mjs -Mount "D:\01_Organized\App Diary Compare:/diary"` (signed in; it checks that a visitor is sent to sign in);
+  `.\tools\ui-check\run.ps1 diary-compare.mjs -Mount "<sample folder>:/diary"` (signed in; it checks that a visitor is sent to sign in);
   the foreign lane's „Вид Доставчик“ (choices, codes, the ⓘ): `.\tools\ui-check\run.ps1 foreign-currency.mjs`;
   the sales lane's „Вид Клиент“ (the three sections, the switch, both choices and their codes, the columns, «Курс към дата…», the file — `-Mount` the
   folder with the file in pounds, never copied into the project): `.\tools\ui-check\run.ps1 sales-currency.mjs -Mount "<folder>:/gbp"`;

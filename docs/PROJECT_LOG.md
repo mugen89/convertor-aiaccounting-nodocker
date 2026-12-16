@@ -1350,7 +1350,7 @@ and **«Валутни операции»**, which opens a field filled with **P
 where „AN" goes on the sales side; editable). If the currency is not EUR the
 quantity is **the sum of column Z** and the software (Счетоводство Плюс)
 calculates the exchange rate. The user must always switch to currency booking
-explicitly. Sample: `SS TEST FILES/Amounts/1793872060693.xlsx` (2 USD invoices).
+explicitly. Sample: a foreign export with 2 USD invoices.
 
 | # | Change | Where |
 |---|--------|-------|
@@ -1477,8 +1477,8 @@ needs a rewrite; the lane itself is covered by `ai-flows` and
 
 ## 2026-11-15 — „Сравнение на дневници" (НАП ⇄ Счетоводство+): a new free tool
 
-**Goal:** bring the standalone app „Сравнение на дневници" (`D:\01_Organized\App Diary
-Compare`) into the web app as a new section, free for now — same logic, similar look. It
+**Goal:** bring the standalone app „Сравнение на дневници"
+into the web app as a new section, free for now — same logic, similar look. It
 compares the purchase diary filed with НАП with the Счетоводство+ export. No change to any
 converter, no output change, no database change. Full module doc:
 [`DIARY_COMPARE.md`](DIARY_COMPARE.md).
@@ -1551,8 +1551,8 @@ the Sofia date: all pass. One-line fix each if wanted.
 
 - **What:** in the AI Accounting „Разходи/ Покупки" lane a document with col AG
   „без ДДС дневник" = „Да" now writes Row 1 + Row 2 (+ cash) only — no POK and
-  **no STTV** (before: STTV was still written, per the VBA). User request, file
-  `1794214430655.xlsx` (mail 10.11.2026).
+  **no STTV** (before: STTV was still written, per the VBA). User request of
+  10.11.2026.
 - **How:** `IPurchaseEmitDocument.EmitSttv` (default interface member, `true`);
   `AiPurchaseDocument.EmitSttv => EmitRow3`; `PurchaseFileEmitter` gates STTV on
   it. The licensed Покупки and „Чуждестранни Документи" lanes keep STTV for
@@ -1926,7 +1926,7 @@ new database with a descriptive name.
 **What was found**
 
 * The database server on this machine is the shared **pgstack** stack
-  (`D:\Anchor\PostgreSQL\`): container `pgstack-postgres` (PostgreSQL, port 5432)
+  (a compose project of its own): container `pgstack-postgres` (PostgreSQL, port 5432)
   plus pgAdmin on 8091, network **`pgstack_net`**. Every docker project joins it;
   none ships its own Postgres service.
 * The compose file still pointed at network `n8n_net` and `.env` at database
